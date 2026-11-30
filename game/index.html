@@ -574,6 +574,11 @@ const FX = (()=>{ const cv=document.getElementById("fx"), cx=cv.getContext("2d")
   return { burst, rain };
 })();
 
+/* Install prompt (only fires where the page is served as a PWA) */
+let installEvt=null;
+addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); installEvt=e; const b=document.getElementById("b-install"); if(b) b.hidden=false; });
+addEventListener("appinstalled", ()=>{ installEvt=null; const b=document.getElementById("b-install"); if(b) b.hidden=true; });
+
 /* ================================================================== */
 /* STATE                                                               */
 /* ================================================================== */
@@ -607,6 +612,7 @@ const IC = {
   sound:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`,
   mute:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>`,
   book:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg>`,
+  install:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>`,
   info:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>`
 };
 const LIFE_META = {
@@ -624,11 +630,13 @@ function topbar(){
   return `<div class="topbar"><div class="logo-sm"><span class="dot" aria-hidden="true"></span>The Review Room <small>· On air</small></div>
     <div class="tools">
       <button class="tbtn" type="button" id="b-codex" aria-label="Principles">${IC.book}<span>Principles</span></button>
+      <button class="tbtn" type="button" id="b-install" aria-label="Install app" ${installEvt?'':'hidden'}>${IC.install}<span>Install app</span></button>
       <button class="tbtn" type="button" id="b-about" aria-label="How to play">${IC.info}<span>How to play</span></button>
       <button class="tbtn" type="button" id="b-sound" aria-pressed="${AU.on}" aria-label="${AU.on?'Mute sound':'Turn sound on'}">${AU.on?IC.sound:IC.mute}<span>${AU.on?'Sound on':'Muted'}</span></button>
     </div></div>`;
 }
 function bindTop(){
+  const ib=document.getElementById("b-install"); if(ib) ib.onclick=async()=>{ if(!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch(e){} installEvt=null; ib.hidden=true; };
   document.getElementById("b-sound").onclick = ()=>{ AU.init(); AU.setOn(!AU.on); prefs.sound=AU.on; savePrefs(); const b=document.getElementById("b-sound"); b.setAttribute("aria-pressed",AU.on); b.setAttribute("aria-label", AU.on?'Mute sound':'Turn sound on'); b.innerHTML=`${AU.on?IC.sound:IC.mute}<span>${AU.on?'Sound on':'Muted'}</span>`; if(AU.on) AU.select(); };
   document.getElementById("b-codex").onclick = ()=>openModal("codex");
   document.getElementById("b-about").onclick = ()=>openModal("about");
@@ -871,6 +879,7 @@ function openModal(kind){
         <li><b>Safe levels.</b> Once you pass ₹10,000 and ₹3,20,000, they’re guaranteed. A wrong answer drops you back to the last safe level. You can walk away with what you’ve won before you lock in.</li>
         <li><b>Lifelines, one use each:</b> <i>Remove Distractions</i> (removes two wrong answers), <i>Poll the Room</i> (your support network votes and gets less reliable higher up), <i>Ask Priya</i> (your principal designer guesses), <i>Dress Rehearsal</i> (swaps the question for another one at the same level).</li>
         <li><b>Learn as you play.</b> Every answer reveals the principle behind it. Your missed principles are collected at the end for study.</li>
+        <li><b>Install it.</b> On the web version, use <b>Install app</b> in the top bar (Chrome, Edge, Android). On iPhone or iPad, tap Share, then <b>Add to Home Screen</b>. Once installed, it works offline.</li>
        </ul>
        <p><b>Sources.</b> The preface story, “the most articulate person usually wins” and the full table of contents come from the preview PDF of <i>Articulating Design Decisions</i> (Tom Greever, O’Reilly, 2nd ed., 2020). Principles from Chapters 2–11 are paraphrased summaries based on the chapter and section titles and on Claude’s knowledge of the book. Check them against your copy. The quiz-show format is a genre homage. Fathom, its people and the show are fictional, and all music and sound effects are synthesized live in your browser.</p></div>`;
   document.getElementById("modal-root").innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal-in">

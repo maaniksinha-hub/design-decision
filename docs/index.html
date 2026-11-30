@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A quiz show that teaches Articulating Design Decisions by Tom Greever: 15 questions, a ₹1 Crore ladder, lifelines and a principle behind every answer.">
+<meta name="theme-color" content="#05061A">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Review Room">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>The Review Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: a late-night broadcast studio. The stage (question + four answer tiles) sits center under moving
+   spotlights, the prize ladder runs up the right wall, and lifelines sit on the host desk above the question.
+   Deliberately single-theme: a dark studio set, colors defined explicitly. */
+:root {
+  color-scheme: dark;
+  --bg: #05061A;
+  --stage: #0B0D2E;
+  --panel: #11143D;
+  --panel-2: #181C52;
+  --line: #2E3488;
+  --ink: #F1F2FF;
+  --muted: #A4AAE0;
+  --gold: #F7C548;
+  --gold-deep: #B8851A;
+  --amber: #FF9A1F;
+  --right: #22D17A;
+  --wrong: #FF4560;
+  --note: #FFD84D;
+  --note-ink: #221D07;
+  --f-display: "Unbounded", "Arial Black", Impact, sans-serif;
+  --f-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 40px; overflow-x: hidden;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- studio backdrop ---------- */
+.studio { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% 110%, #1B1F6B 0%, transparent 60%),
+    radial-gradient(80% 50% at 50% -10%, #20145A 0%, transparent 70%),
+    var(--bg); }
+.beam { position: absolute; top: -20%; width: 34vw; height: 140%; transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(150,170,255,.16), rgba(150,170,255,0) 75%);
+  filter: blur(14px); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); }
+.beam.b1 { left: 2%; animation: sweep1 11s ease-in-out infinite alternate; }
+.beam.b2 { right: 2%; animation: sweep2 13s ease-in-out infinite alternate; }
+.beam.b3 { left: 33%; opacity: .6; animation: sweep3 9s ease-in-out infinite alternate; background: linear-gradient(180deg, rgba(247,197,72,.13), rgba(247,197,72,0) 70%); }
+@keyframes sweep1 { from { transform: rotate(-22deg); } to { transform: rotate(8deg); } }
+@keyframes sweep2 { from { transform: rotate(20deg); } to { transform: rotate(-10deg); } }
+@keyframes sweep3 { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.floor { position: absolute; left: -10%; right: -10%; bottom: -30vh; height: 60vh; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(90,110,255,.18), transparent); }
+body.flash-right .studio { animation: flashR .9s ease-out; }
+body.flash-wrong .studio { animation: flashW .9s ease-out; }
+@keyframes flashR { 0% { box-shadow: inset 0 0 0 100vmax rgba(34,209,122,.22); } 100% { box-shadow: inset 0 0 0 100vmax rgba(34,209,122,0); } }
+@keyframes flashW { 0% { box-shadow: inset 0 0 0 100vmax rgba(255,69,96,.25); } 100% { box-shadow: inset 0 0 0 100vmax rgba(255,69,96,0); } }
+body.shake .shell { animation: shake .45s; }
+@keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; width: 100%; height: 100%; }
+
+.shell { max-width: 1180px; margin: 0 auto; display: grid; gap: 14px; }
+
+/* ---------- top bar ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.logo-sm { font-family: var(--f-display); font-weight: 900; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.logo-sm .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--wrong); box-shadow: 0 0 12px var(--wrong); animation: onair 1.6s ease-in-out infinite; }
+.logo-sm small { font-family: var(--f-mono); font-weight: 500; font-size: 10.5px; color: var(--muted); letter-spacing: .12em; }
+@keyframes onair { 50% { opacity: .35; } }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.tbtn { border: 1px solid var(--line); background: rgba(17,20,61,.7); border-radius: 999px; padding: 8px 14px; font-size: 13.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.tbtn:hover { border-color: var(--gold); }
+.tbtn svg { width: 16px; height: 16px; }
+
+/* ---------- title screen ---------- */
+.title { min-height: calc(100vh - 120px); display: grid; place-items: center; text-align: center; padding-block: 20px; }
+.title-inner { display: grid; gap: 22px; justify-items: center; max-width: 760px; }
+.eyebrow { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.mark { position: relative; display: grid; place-items: center; width: min(78vw, 420px); aspect-ratio: 1; max-width: 100%; }
+.mark .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(247,197,72,.5);
+  background: radial-gradient(circle, rgba(247,197,72,.10), transparent 62%); box-shadow: 0 0 60px rgba(247,197,72,.18), inset 0 0 40px rgba(247,197,72,.12); }
+.mark .ring.r2 { inset: 9%; border-style: dashed; border-color: rgba(164,170,224,.35); animation: spin 40s linear infinite; }
+.mark .ring.r3 { inset: 18%; border-color: rgba(247,197,72,.75); animation: pulse 3s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { box-shadow: 0 0 80px rgba(247,197,72,.35), inset 0 0 50px rgba(247,197,72,.2); } }
+.mark h1 { position: relative; margin: 0; font-family: var(--f-display); font-weight: 900; line-height: .92; text-transform: uppercase;
+  font-size: clamp(30px, 7.4vw, 56px); letter-spacing: -.01em;
+  background: linear-gradient(180deg, #FFF3C9 0%, var(--gold) 48%, var(--gold-deep) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(247,197,72,.35)); }
+.mark h1 span { display: block; font-size: .42em; letter-spacing: .3em; color: var(--ink); -webkit-text-fill-color: var(--ink); margin-bottom: .35em; }
+.title p.lede { margin: 0; color: var(--muted); max-width: 56ch; font-size: 17px; }
+.title p.lede b { color: var(--ink); font-weight: 500; }
+.rules { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; width: 100%; }
+.rule { background: rgba(17,20,61,.72); border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: left; display: grid; gap: 4px; align-content: start; }
+.rule b { font-family: var(--f-display); font-size: 13px; font-weight: 700; color: var(--gold); }
+.rule span { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.cta { font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: .03em; text-transform: uppercase;
+  border: 0; border-radius: 999px; padding: 18px 34px; cursor: pointer; color: #1E1400;
+  background: linear-gradient(180deg, #FFE38A, var(--gold) 55%, var(--gold-deep)); box-shadow: 0 10px 40px -8px rgba(247,197,72,.6), inset 0 -3px 0 rgba(0,0,0,.18); transition: transform .15s; }
+.cta:hover { transform: translateY(-2px) scale(1.02); }
+.cta:active { transform: translateY(1px); }
+.best { font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); }
+.best b { color: var(--gold); }
+
+/* ---------- game ---------- */
+.game { display: grid; grid-template-columns: minmax(0,1fr) 270px; gap: 18px; align-items: start; }
+.stagecol { display: grid; gap: 14px; min-width: 0; }
+
+.desk { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lifelines { display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 20px; }
+.life { position: relative; width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--gold); cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #2B3290, var(--panel)); display: grid; place-items: center; transition: transform .15s, box-shadow .2s; }
+.life:hover:not([disabled]) { transform: translateY(-2px); box-shadow: 0 0 22px rgba(247,197,72,.45); }
+.life svg { width: 30px; height: 30px; color: var(--gold); }
+.life .lbl { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; color: var(--muted); font-weight: 500; }
+.life[disabled] { cursor: not-allowed; }
+.life.used { border-color: var(--line); filter: grayscale(1); opacity: .45; }
+.life.used::after { content: ""; position: absolute; inset: 8px; background: linear-gradient(45deg, transparent 46%, var(--wrong) 46%, var(--wrong) 54%, transparent 54%); border-radius: 50%; }
+
+.timer { position: relative; width: 74px; height: 74px; flex: none; }
+.timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.timer .track { stroke: var(--panel-2); }
+.timer .prog { stroke: var(--gold); transition: stroke-dashoffset 1s linear, stroke .3s; }
+.timer.low .prog { stroke: var(--wrong); }
+.timer .num { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
+.timer.low .num { color: var(--wrong); animation: beat 1s ease-in-out infinite; }
+.timer.off .num { font-size: 11px; font-family: var(--f-mono); color: var(--muted); text-align: center; line-height: 1.2; }
+@keyframes beat { 50% { transform: scale(1.12); } }
+
+.host { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 12px; align-items: center; }
+.host .av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 10px; letter-spacing: .04em;
+  background: linear-gradient(135deg, var(--gold), var(--amber)); color: #1E1400; }
+.host p { margin: 0; color: var(--muted); font-style: italic; min-height: 1.5em; }
+.host p b { color: var(--ink); font-style: normal; font-weight: 500; }
+
+.qcard { position: relative; border-radius: 20px; padding: 26px 28px 24px; display: grid; gap: 12px;
+  background: linear-gradient(180deg, rgba(27,31,90,.92), rgba(13,15,52,.95)); border: 1.5px solid rgba(247,197,72,.55);
+  box-shadow: 0 0 0 6px rgba(247,197,72,.06), 0 30px 60px -30px rgba(0,0,0,.8); }
+.qmeta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.qnum { font-family: var(--f-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.qfor { font-family: var(--f-display); font-weight: 700; font-size: 14px; color: var(--ink); }
+.quote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--gold); background: rgba(247,197,72,.07); border-radius: 0 10px 10px 0; font-size: 15.5px; }
+.quote b { color: var(--gold); font-weight: 700; }
+.qtext { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: clamp(18px, 2.3vw, 23px); line-height: 1.35; text-wrap: balance; }
+.qcard.enter { animation: qin .55s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes qin { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.answers { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.ans { position: relative; text-align: left; cursor: pointer; border-radius: 14px; padding: 14px 16px 14px 14px; min-height: 66px;
+  display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 12px; align-items: center; overflow: hidden;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1.5px solid var(--line);
+  transition: border-color .15s, transform .15s, background .2s, opacity .3s; }
+.ans:hover:not([disabled]) { border-color: var(--gold); transform: translateY(-1px); }
+.ans .key { width: 30px; height: 30px; margin: 2px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 13px; color: var(--gold);
+  border: 1.5px solid var(--gold); border-radius: 8px; transform: rotate(45deg); }
+.ans .key i { transform: rotate(-45deg); font-style: normal; }
+.ans .txt { font-size: 15.5px; line-height: 1.4; }
+.ans.hide { visibility: hidden; }
+.ans.pop { animation: pop .35s ease-out both; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ans.gone { opacity: .12; }
+.ans.sel { background: linear-gradient(180deg, #4A3410, #2E1F06); border-color: var(--amber); }
+.ans.sel .key { background: var(--amber); color: #1E1400; border-color: var(--amber); }
+.ans.locked { animation: lockglow 1s ease-in-out infinite; }
+@keyframes lockglow { 50% { box-shadow: 0 0 26px rgba(255,154,31,.6); } }
+.ans.right { background: linear-gradient(180deg, #0E5A36, #07331F); border-color: var(--right); animation: blinkR .3s steps(1) 4; }
+.ans.right .key { background: var(--right); border-color: var(--right); color: #032013; }
+.ans.wrong { background: linear-gradient(180deg, #6A1424, #3A0912); border-color: var(--wrong); }
+.ans.wrong .key { background: var(--wrong); border-color: var(--wrong); color: #2A0008; }
+@keyframes blinkR { 50% { background: var(--panel); } }
+.ans[disabled] { cursor: default; }
+.poll { position: absolute; right: 12px; top: 6px; font-family: var(--f-mono); font-size: 11.5px; color: var(--gold); }
+.pollbar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--gold); transition: width .9s cubic-bezier(.2,.8,.2,1); width: 0; }
+
+.lockrow { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; min-height: 54px; }
+.lockbtn { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 15px;
+  border: 0; border-radius: 999px; padding: 15px 26px; cursor: pointer; color: #1E1400; background: linear-gradient(180deg, #FFC66B, var(--amber)); box-shadow: 0 8px 30px -8px rgba(255,154,31,.7); }
+.lockbtn[disabled] { opacity: .35; cursor: not-allowed; box-shadow: none; }
+.walk { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 12px 18px; cursor: pointer; font-size: 14px; color: var(--muted); }
+.walk:hover:not([disabled]) { color: var(--ink); border-color: var(--muted); }
+.walk[disabled] { opacity: .4; cursor: not-allowed; }
+.walk.armed { color: var(--gold); border-color: var(--gold); }
+.hint { font-size: 13px; color: var(--muted); }
+kbd { font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; color: var(--ink); }
+
+.friend { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 12px; align-items: start; background: rgba(60,91,214,.16); border: 1px solid rgba(110,140,255,.45); border-radius: 14px; padding: 12px 14px; animation: pop .35s ease-out both; }
+.friend .av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 13px; background: #3C5BD6; color: #fff; }
+.friend p { margin: 2px 0 0; }
+.friend small { color: var(--muted); }
+
+/* reveal */
+.reveal { border-radius: 18px; padding: 18px 20px; display: grid; gap: 14px; background: rgba(17,20,61,.92); border: 1px solid var(--line); animation: qin .5s ease-out both; }
+.verdict { font-family: var(--f-display); font-weight: 900; font-size: 22px; text-transform: uppercase; letter-spacing: .02em; }
+.verdict.ok { color: var(--right); } .verdict.no { color: var(--wrong); }
+.reveal p { margin: 0; max-width: 70ch; }
+.reveal-grid { display: grid; grid-template-columns: minmax(0,1fr) 260px; gap: 16px; align-items: start; }
+.note { background: var(--note); color: var(--note-ink); border-radius: 3px; padding: 12px 14px 14px; box-shadow: 0 10px 24px -10px rgba(0,0,0,.7); display: grid; gap: 6px; align-content: start; transform: rotate(-1.2deg); }
+.reveal .note { animation: drop .5s .2s ease-out both; }
+.note .lnum { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .06em; opacity: .75; }
+.note h3 { margin: 0; font-family: var(--f-display); font-size: 15px; line-height: 1.25; font-weight: 700; }
+.note p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.note .vp { border-top: 1px solid rgba(0,0,0,.18); padding-top: 6px; font-size: 13px; }
+@keyframes drop { from { opacity: 0; transform: translateY(-10px) rotate(-4deg); } to { opacity: 1; transform: rotate(-1.2deg); } }
+.nextbtn { justify-self: start; font-size: 14px; padding: 14px 24px; }
+
+/* ladder */
+.ladder { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); border-radius: 18px; padding: 12px; background: rgba(11,13,46,.88); border: 1px solid var(--line); display: grid; gap: 3px; }
+.ladder h2 { margin: 2px 6px 8px; font-family: var(--f-mono); font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.rung { display: grid; grid-template-columns: 26px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; font-variant-numeric: tabular-nums; transition: background .4s; }
+.rung .n { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.rung .amt { font-family: var(--f-display); font-weight: 500; font-size: 13.5px; }
+.rung .tag { font-size: 10px; font-family: var(--f-mono); letter-spacing: .08em; color: var(--gold); text-transform: uppercase; }
+.rung.safe .amt { color: var(--gold); }
+.rung.won .amt { color: var(--muted); }
+.rung.won .n { color: var(--right); }
+.rung.cur { background: linear-gradient(90deg, var(--amber), var(--gold)); box-shadow: 0 0 24px rgba(247,197,72,.4); }
+.rung.cur .n, .rung.cur .amt, .rung.cur .tag { color: #1E1400; }
+.rung.top .amt { font-weight: 900; }
+.ladder-mini { display: none; }
+
+/* end */
+.end { display: grid; gap: 18px; justify-items: center; text-align: center; padding-block: 10px 30px; }
+.end .won { font-family: var(--f-display); font-weight: 900; font-size: clamp(40px, 9vw, 84px); line-height: 1; background: linear-gradient(180deg, #FFF3C9, var(--gold) 50%, var(--gold-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 26px rgba(247,197,72,.35)); font-variant-numeric: tabular-nums; }
+.end .rank { font-family: var(--f-display); font-weight: 700; font-size: 22px; }
+.end p { margin: 0; color: var(--muted); max-width: 60ch; }
+.stats { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.stat { background: rgba(17,20,61,.8); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; display: grid; min-width: 110px; }
+.stat b { font-family: var(--f-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.section { width: 100%; text-align: left; display: grid; gap: 10px; }
+.section h3 { margin: 0; font-family: var(--f-display); font-size: 17px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.notes .note:nth-child(2n) { transform: rotate(1deg); }
+.prompt { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: start; background: rgba(17,20,61,.8); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.prompt code { font-family: var(--f-mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; color: var(--muted); }
+.prompt b { display: block; font-size: 14px; margin-bottom: 2px; }
+
+/* modal */
+.modal { position: fixed; inset: 0; z-index: 40; background: rgba(3,4,16,.85); display: grid; place-items: start center; overflow-y: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+.modal-in { width: min(1000px, 100%); background: var(--stage); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 14px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.modal-head h2 { margin: 0; font-family: var(--f-display); font-size: 22px; }
+.about p, .about li { color: var(--muted); max-width: 72ch; }
+.about b { color: var(--ink); }
+.about ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+
+@media (max-width: 900px) {
+  .game { grid-template-columns: minmax(0,1fr); }
+  .ladder { display: none; }
+  .ladder-mini { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: center; background: rgba(11,13,46,.88); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+  .ladder-mini b { font-family: var(--f-display); color: var(--gold); font-variant-numeric: tabular-nums; }
+  .reveal-grid { grid-template-columns: minmax(0,1fr); }
+  .rules { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 620px) {
+  .answers { grid-template-columns: minmax(0,1fr); }
+  .qcard { padding: 20px 16px; }
+  .life { width: 56px; height: 56px; } .life svg { width: 24px; height: 24px; }
+  .lifelines { gap: 8px; }
+  .timer { width: 62px; height: 62px; }
+  .logo-sm small, .tbtn span { display: none; }
+  .cta { padding: 16px 26px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beam, .mark .ring, .logo-sm .dot, .timer.low .num, .ans.locked, .ans.right { animation: none !important; }
+  .qcard.enter, .ans.pop, .reveal, .reveal .note, .friend { animation: none !important; }
+  body.shake .shell, body.flash-right .studio, body.flash-wrong .studio { animation: none !important; }
+}
+</style>
+
+</head>
+<body>
+<div class="studio" aria-hidden="true"><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="floor"></div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="shell" id="app"></div>
+<div id="modal-root"></div>
+
+<script>
+/* ================================================================== */
+/* PRINCIPLES — one per section of the book                            */
+/* ================================================================== */
+const LAWS = [
+  { id:"comm", ch:"Ch 1", sec:"Communication Is the Job", title:"Communication is the job",
+    gist:"Designs don’t speak for themselves. The most articulate person in the room usually wins, so explaining a design well is part of making it.",
+    vp:"Budget time for how work will be presented, not just for making it." },
+  { id:"ask", ch:"Preface", sec:"Talking My Way Into Design", title:"Ask what we’re trying to communicate",
+    gist:"The first question on any project isn’t format, page count or deadline. It’s “What are we trying to communicate?”",
+    vp:"Before your team opens Figma, get the goal from the sponsor in their own words." },
+  { id:"good", ch:"Ch 1", sec:"Design Is Subjective…Sort Of", title:"Good means it solves the problem",
+    gist:"“Clean”, “simple” and “nothing left to remove” are taste, and taste always meets other taste. A design is good for a business when it solves a defined problem for users.",
+    vp:"Coach designers to replace aesthetic adjectives with problem → solution → evidence." },
+  { id:"persp", ch:"Ch 2", sec:"See Their Perspective", title:"See their perspective",
+    gist:"Stakeholders have bosses, targets and pressures you can’t see. Their feedback makes sense once you know what they answer for.",
+    vp:"Know each peer exec’s goals, metrics and current fires before a review." },
+  { id:"infl", ch:"Ch 2", sec:"Identifying Influencers", title:"Identify the influencers",
+    gist:"The person who decides isn’t always the person who influences the decision. Find who the decision-maker listens to, including people who aren’t in the meeting.",
+    vp:"Map the decision-maker, the influencers and the people affected for every major review." },
+  { id:"story", ch:"Ch 2", sec:"Stakeholder Values · Stakeholder Stories", title:"Write stakeholder stories",
+    gist:"Write user stories for the people in the room: “As the CTO, I want ___ so that ___.” It shows what each person values and which argument will reach them.",
+    vp:"Keep a one-line story per stakeholder and frame your rationale against it." },
+  { id:"rel", ch:"Ch 2", sec:"Build Good Relationships", title:"Build relationships before you need them",
+    gist:"Trust comes from time spent together outside high-stakes meetings. People give the benefit of the doubt to people they know.",
+    vp:"Hold regular 1:1s with peer execs when nothing is on fire." },
+  { id:"context", ch:"Ch 3", sec:"Set the Context", title:"Set the context",
+    gist:"Open by restating the goal, what has been decided, and what kind of feedback you need today. Without context, people react to whatever they notice first.",
+    vp:"Start every review with one minute on the goal, constraints and the decision needed." },
+  { id:"memory", ch:"Ch 3", sec:"Optimize for Memory", title:"Write everything down",
+    gist:"Notes keep the record and show you’re listening. Have someone else take them so you can focus on the people.",
+    vp:"Assign a note-taker for every exec review, and never be your own." },
+  { id:"distract", ch:"Ch 3", sec:"Remove Distractions", title:"Remove distractions",
+    gist:"Lorem ipsum, placeholder numbers, typos and unrelated screens draw feedback away from what matters. Show only what you need a reaction to.",
+    vp:"Before an exec review, cut anything that will draw attention away from the decision." },
+  { id:"anticipate", ch:"Ch 3", sec:"Anticipate Reactions", title:"Anticipate reactions",
+    gist:"Predict the objections and prepare alternatives that show you explored them, so the room can see why you chose this one.",
+    vp:"Have the team list the three most likely objections and prepare an answer for each." },
+  { id:"network", ch:"Ch 3", sec:"Create a Support Network", title:"Create a support network",
+    gist:"Bring allies such as a PM, an engineer or a researcher who can back up the decision. Brief them first so they can speak for it.",
+    vp:"Pre-brief at least one non-design ally before every high-stakes review." },
+  { id:"rehearse", ch:"Ch 3", sec:"Do a Dress Rehearsal", title:"Do a dress rehearsal",
+    gist:"Practice out loud with someone playing the stakeholder. The weak spots show up in rehearsal instead of in the meeting.",
+    vp:"Run rehearsals for your designers and play the toughest exec yourself." },
+  { id:"implicit", ch:"Ch 4", sec:"Implicit Listening", title:"Listen for the problem behind the solution",
+    gist:"Stakeholders usually give feedback as solutions (“make it bigger”, “make it red”). Let them finish, watch their body language, and listen for the problem they’re trying to solve.",
+    vp:"Treat every exec suggestion as information about a problem, not an order." },
+  { id:"explicit", ch:"Ch 4", sec:"Explicit Listening", title:"Ask, then repeat it back",
+    gist:"Ask open questions to get to the real need, then repeat it back in your own words (“So the concern is…”) to confirm you understood.",
+    vp:"Model this in reviews so your designers see how it’s done." },
+  { id:"ego", ch:"Ch 5", sec:"Understand Your Role · Check Your Ego at the Door", title:"Check your ego at the door",
+    gist:"Your job is the best outcome for users and the business, not winning the argument. If you get defensive, the conversation becomes about you.",
+    vp:"When your team’s work is attacked, defend the reasoning, not your pride." },
+  { id:"yes", ch:"Ch 5", sec:"Lead with a YES", title:"Lead with a yes",
+    gist:"Start by agreeing with what’s valid (“Yes, and…”). People listen better after they’ve been agreed with, and you can still steer toward the better design.",
+    vp:"Ban “No, but” from your team’s review vocabulary." },
+  { id:"vocab", ch:"Ch 5", sec:"Establish a Positive Persona · Change Your Vocabulary", title:"Change your vocabulary",
+    gist:"Drop “I like”, “I feel”, “trust me” and “obviously”. Talk about users, goals and evidence, in plain language, with a positive tone.",
+    vp:"Edit your team’s presentation scripts for “I” statements and jargon." },
+  { id:"transition", ch:"Ch 5", sec:"Make a Transition", title:"Make a transition",
+    gist:"Use a bridging line (“That’s a good point, let me show you how we thought about it”) to acknowledge the comment, buy a moment, and move to your answer calmly.",
+    vp:"Give your team a few go-to bridging lines so they don’t blurt out an answer." },
+  { id:"strategy", ch:"Ch 6", sec:"A UX Strategy for Responding · Tactics Are Actions", title:"Strategy first, then tactics",
+    gist:"Treat your answer as a small design problem. Decide what outcome you want (agreement, time, a test), then pick the tactic: show an alternative, cite data, propose a test, or defer it to a later phase.",
+    vp:"Know what you want from a conversation before you say anything." },
+  { id:"message", ch:"Ch 7", sec:"Business · Design · Research · Limitations", title:"Choose the message",
+    gist:"Every rationale falls into one of four buckets: business goals, design principles, research or data, or limitations. Pick the one this listener cares about.",
+    vp:"Lead with business for the founder, research for the CPO, and limitations or feasibility for the CTO." },
+  { id:"ideal", ch:"Ch 8", sec:"From IDEA to IDEAL", title:"Respond with IDEAL",
+    gist:"Identify the problem. Describe how the design solves it. Empathize with the user. Appeal to business goals. Lock in agreement by asking a yes/no question.",
+    vp:"Make IDEAL the default structure for every design rationale your org presents." },
+  { id:"followup", ch:"Ch 9", sec:"The Meeting After the Meeting · Follow Up Fast", title:"Follow up fast",
+    gist:"Send a recap of decisions, changes and open questions soon after the meeting, while memories agree. Then act. Visible progress beats perfect silence.",
+    vp:"Set a norm: review recaps go out the same day." },
+  { id:"filter", ch:"Ch 9", sec:"Apply Filters · Seek Out Individuals", title:"Filter feedback, then seek out individuals",
+    gist:"Sort feedback into what you’ll do, what needs exploring, and what you won’t do (and why). Follow up 1:1 with anyone who was quiet or unhappy.",
+    vp:"Triage feedback in writing, and talk to the quiet exec before they talk to the CEO." },
+  { id:"lemonade", ch:"Ch 10", sec:"What’s Really Going On? · Making Lemonade", title:"Find out what’s really going on, then make lemonade",
+    gist:"When a change you disagree with comes in, look for its root cause. Then find the version of their idea that also serves users.",
+    vp:"Turn exec mandates into experiments rather than fights." },
+  { id:"trust", ch:"Ch 10", sec:"The Bank Account of Trust", title:"The bank account of trust",
+    gist:"Every promise kept and good call made is a deposit. Every fight is a withdrawal. Pick your battles so the balance is there when you need it.",
+    vp:"Track how much trust you have with each exec, and don’t spend it on small things." },
+  { id:"wrong", ch:"Ch 10", sec:"When You’re Wrong · Managing Expectations", title:"When you’re wrong, say so",
+    gist:"Admit mistakes openly and quickly. It builds more credibility than being right, and it makes your next strong opinion believable.",
+    vp:"Own misses publicly and give credit to the people who called it right." },
+  { id:"exec", ch:"Ch 11", sec:"How Executives Can Help Designers", title:"Executives describe problems, designers solve them",
+    gist:"Leaders help most when they share the problem and goals, give feedback against those goals rather than taste, bring design in early, and trust the expert they hired.",
+    vp:"This is the chapter to hand your CEO. Ask for a seat before decisions are made, not after." }
+];
+const LAW = Object.fromEntries(LAWS.map((l,i)=>[l.id,{...l,n:i+1}]));
+
+/* ================================================================== */
+/* QUESTION BANK — tier 1 (Q1–5), tier 2 (Q6–10), tier 3 (Q11–15)      */
+/* ================================================================== */
+const Q = [
+ // ---------- tier 1 ----------
+ { t:1, law:"ask", who:["Nadia, CEO","Board meeting is on the 18th. Can your team redesign Home?"],
+   q:"In Greever’s preface, a VP of marketing tells him the first thing to ask about any new project is…",
+   a:["“What’s the timeline?”","“Is it print or web?”","“What are we trying to communicate?”","“What’s the budget?”"], c:2,
+   x:"Greever answered with format, color, photography and timeline, and was told he was wrong. The first question is what the work has to communicate. Logistics come later." },
+ { t:1, law:"comm", q:"According to Greever, when a team argues about design, who usually wins?",
+   a:["Whoever ran the most user tests","The most articulate person in the room","The most senior person","Whoever made the most polished mockup"], c:1,
+   x:"Chapter 1: the ability to articulate design decisions is critical because the most articulate person usually wins. It’s what separates a good designer from a great one." },
+ { t:1, law:"good", who:["Priya, your principal designer","It’s good because it just feels cleaner and more minimal."],
+   q:"What’s the main weakness of Priya’s rationale?",
+   a:["Minimalism is out of fashion","It’s subjective taste, not a problem solved","She should say “bold” instead","Nothing. It’s a strong rationale."], c:1,
+   x:"Greever asks candidates “What makes a good design good?” and pushes back on answers like “simplicity.” Taste always meets other taste. Tie each decision to the problem it solves." },
+ { t:1, law:"distract", q:"Your CEO spends the review asking who “John Doe” is and why revenue shows $0. Which prep step did you skip?",
+   a:["Remove distractions","Do a dress rehearsal","Identify influencers","Follow up fast"], c:0,
+   x:"Fake names, $0 charts and lorem ipsum attract feedback that has nothing to do with the decision. Use realistic content." },
+ { t:1, law:"memory", q:"In an exec design review, who should take the notes?",
+   a:["You, so nothing is missed","Nobody, because notes make execs guarded","Someone else, so you can focus on listening","Only the CEO’s assistant"], c:2,
+   x:"Optimize for memory: write everything down, but let a teammate do it so your attention stays on the people in the room." },
+ { t:1, law:"yes", who:["Lena, CTO","That interaction is three sprints. We don’t have three sprints."],
+   q:"What’s Greever’s recommended opening move?",
+   a:["“No, but users really need it.”","Agree with what’s valid first: “Yes, and…”","Escalate it to the CEO","Stay silent and move on"], c:1,
+   x:"Lead with a yes. Agreeing with the valid part gets people listening, and you can still steer toward the outcome users need." },
+ { t:1, law:"followup", q:"When should your recap of a design review go out?",
+   a:["Once the revised designs are ready","At next week’s standup","The same day, while everyone’s memory still matches","Only if someone asks for it"], c:2,
+   x:"Follow up fast. The written recap of decisions, changes, owners and open questions becomes the record before memories drift." },
+ { t:1, law:"vocab", q:"Which line best follows Greever’s advice to change your vocabulary?",
+   a:["“I feel like users want fewer charts.”","“Trust me, I’ve done this for fifteen years.”","“In testing, 6 of 8 people missed alert setup.”","“Obviously the old one was bad.”"], c:2,
+   x:"Drop “I feel”, “trust me” and “obviously”. Talk about users and evidence, so the conversation is about them and not about you." },
+ { t:1, law:"implicit", who:["Nadia, CEO","Make the revenue number huge. And red."],
+   q:"How should you treat this feedback?",
+   a:["As an exact spec to build","As a solution hiding a problem you should uncover","As a test of your loyalty","As noise to ignore politely"], c:1,
+   x:"Stakeholders speak in solutions. Listen for the problem underneath. Here it’s probably “the board must see that we create value.”" },
+ { t:1, law:"context", q:"What should you do in the first minute of a design review?",
+   a:["Show the most impressive screen","Restate the goal, what’s decided, and the feedback you need","Apologize for the unfinished parts","Let the execs react freely"], c:1,
+   x:"Set the context. Without it, people react to whatever they notice first, which is usually a color." },
+ { t:1, law:"rel", q:"When is the best time to build a relationship with the CTO?",
+   a:["When you need something hard built","Regularly, before you need anything","Through the CEO, as a formal channel","After launch, to celebrate"], c:1,
+   x:"Build good relationships before you need them. Trust you’ve built in calm times is what gets you the benefit of the doubt later." },
+
+ // ---------- tier 2 ----------
+ { t:2, law:"message", q:"Greever’s four kinds of message for a design rationale are business, design, research and…",
+   a:["Aesthetics","Limitations","Opinion","Competition"], c:1,
+   x:"Chapter 7: business, design, research and limitations. Nearly every rationale fits one of the four." },
+ { t:2, law:"message", q:"“Only 4% of sessions touch the saved-filters sidebar.” Which kind of message is that?",
+   a:["Business","Design","Research","Limitations"], c:2,
+   x:"Analytics, usability findings and test results are research messages." },
+ { t:2, law:"message", who:["Owen, CPO","Why did you remove the sidebar? Our biggest accounts use it."],
+   q:"Owen is data-driven and owns the activation goal. What do you lead with?",
+   a:["Design: “It’s a cleaner hierarchy.”","Limitations: “Engineering can’t build it.”","Research, or his own activation goal","Your years of experience"], c:2,
+   x:"Choose the message this listener values. For a data-driven CPO that’s evidence and his own metric. Blaming engineering would cost you Lena’s trust." },
+ { t:2, law:"infl", q:"Your CEO approves the design in the review, then reverses it after a hallway chat with the head of sales. What did you miss?",
+   a:["Identifying the influencers","Making a transition","Removing distractions","The IDEAL structure"], c:0,
+   x:"The decision-maker isn’t the only person who matters. Find who they listen to, including people outside the meeting, and talk to them first." },
+ { t:2, law:"story", q:"“As the CTO, I want fewer one-off components so that the migration ships on time.” What is this?",
+   a:["A customer persona","A stakeholder story","An acceptance criterion","A design principle"], c:1,
+   x:"Stakeholder stories apply the user-story format to the people in the room, which shows what each one values." },
+ { t:2, law:"anticipate", q:"You know the founder always asks for a bigger logo. What’s the best prep?",
+   a:["Hope it doesn’t come up","Make the logo bigger before the meeting","Prepare the big-logo version to show why you chose otherwise","Leave the founder off the invite"], c:2,
+   x:"Anticipate reactions. A prepared alternative shows you explored the idea, and you can show why the current design works better." },
+ { t:2, law:"network", q:"“Create a support network” before a review mainly means…",
+   a:["Bringing more designers to outnumber them","Pre-briefing allies such as a PM or engineer who can speak for the decision","Inviting HR as a neutral party","Getting the CEO to pre-approve everything"], c:1,
+   x:"Allies outside design make the decision the team’s, not only design’s." },
+ { t:2, law:"explicit", who:["Nadia, CEO","It just doesn’t feel right."],
+   q:"What’s the best way to respond to this vague feedback?",
+   a:["Redesign from scratch","Ask an open question, then repeat back what you heard","Defend each element one by one","Agree and move on"], c:1,
+   x:"Explicit listening: ask open questions, then repeat their concern in your own words to confirm it." },
+ { t:2, law:"transition", q:"What’s the purpose of a line like “Great point. Let me show you how we thought about that”?",
+   a:["To flatter the executive","To acknowledge, buy a moment, and move calmly to your answer","To change the subject","To signal that the meeting is over"], c:1,
+   x:"A transition keeps you from blurting out a defensive answer and leads into a structured one." },
+ { t:2, law:"ego", who:["Lena, CTO","Honestly, this component is overdesigned."],
+   q:"She said it publicly, and you feel your face get hot. What’s the right mindset?",
+   a:["Defend your team firmly","Check your ego: defend the reasoning, not your pride","Concede everything to keep the peace","Email the CEO afterward"], c:1,
+   x:"Your role is the best outcome for users and the business. Once you get defensive, the conversation is about you." },
+ { t:2, law:"rehearse", q:"Your designer freezes when the CEO asks an unexpected question. What’s the Chapter 3 fix for next time?",
+   a:["Present for them from now on","A dress rehearsal with someone playing the CEO","Shorter decks","Pre-written answers for every question"], c:1,
+   x:"Do a dress rehearsal. As VP, playing the toughest exec yourself is a strong way to coach." },
+
+ // ---------- tier 3 ----------
+ { t:3, law:"ideal", q:"In Greever’s IDEAL response, what does the “E” stand for?",
+   a:["Explain the rationale","Empathize with the user","Evaluate the alternatives","Escalate the decision"], c:1,
+   x:"IDEAL: Identify the problem · Describe the solution · Empathize with the user · Appeal to business goals · Lock in agreement." },
+ { t:3, law:"ideal", q:"Which IDEAL step ends your answer with a question designed to get a “yes”?",
+   a:["Identify","Appeal","Lock in agreement","Describe"], c:2,
+   x:"Lock in agreement: finish with a question like “Can we move forward with this?” so the meeting ends in a decision, not “let me think about it.”" },
+ { t:3, law:"ideal", q:"“This also supports your board story: customers with three alerts retain 2×.” Which IDEAL step is that?",
+   a:["Identify the problem","Describe the solution","Empathize with the user","Appeal to business goals"], c:3,
+   x:"Connecting the design to the company’s goals is the Appeal step. It usually comes just before you lock in agreement." },
+ { t:3, law:"ideal", q:"Which order of steps is correct for an IDEAL answer?",
+   a:["Describe → Identify → Appeal → Empathize → Lock in","Identify → Describe → Empathize → Appeal → Lock in","Empathize → Identify → Describe → Lock in → Appeal","Identify → Appeal → Describe → Empathize → Lock in"], c:1,
+   x:"Start with the problem, describe how the design solves it, show why it’s good for users, connect it to business goals, then close with agreement." },
+ { t:3, law:"strategy", q:"Chapter 6 separates strategy from tactics. Which of these is a strategy?",
+   a:["Showing an alternative mockup","Citing analytics","Deciding the outcome you want is “more time to test”","Deferring it to phase two"], c:2,
+   x:"Strategy is the outcome you want from the answer. Tactics are the actions that get you there: alternatives, data, tests, deferral." },
+ { t:3, law:"trust", q:"When should you spend from the “bank account of trust”?",
+   a:["On every disagreement, to be consistent","On the battles that matter most to users, when you have the balance","Never. Always comply.","Only in public, for visibility"], c:1,
+   x:"Every kept promise is a deposit and every fight is a withdrawal. Save the balance for the decisions that really matter." },
+ { t:3, law:"lemonade", who:["Nadia, CEO","Clarion has a seven-step product tour. Let’s copy it before the board demo."],
+   q:"What does “making lemonade” look like here?",
+   a:["Build exactly what she asked for","Refuse and send her research links","Find what the tour is meant to fix, keep that intent, change the form, and measure it","Delay until she forgets"], c:2,
+   x:"Ask what’s really going on (what problem would a tour fix?), then deliver the intent in a form that works for users, and test it." },
+ { t:3, law:"wrong", q:"Launch data shows your designer’s option beat the one you pushed for. What’s the best move?",
+   a:["Rerun the test for another month","Swap it quietly without comment","Say you called it wrong, credit the designer, and switch","Explain that research misled you"], c:2,
+   x:"Admitting mistakes quickly earns more credibility than being right, and crediting your designer in public is leadership." },
+ { t:3, law:"filter", q:"Greever’s “apply filters” step means sorting feedback into…",
+   a:["Good ideas and bad ideas","Executive feedback and everyone else’s","Do it, explore or test it, and not now (with a reason)","Easy and hard"], c:2,
+   x:"Filtering turns a pile of opinions into a plan. Each “not now” comes with a reason, which shows you listened." },
+ { t:3, law:"exec", q:"According to Chapter 11, what’s the most helpful thing an executive can do for designers?",
+   a:["Approve every screen personally","Bring the problem and goals, not the solution","Skip design reviews entirely","Give taste feedback early"], c:1,
+   x:"Executives help most by describing problems and goals, giving feedback against those goals, involving design early, and trusting the expertise they hired." },
+ { t:3, law:"persp", who:["Owen, CPO","I keep blocking this change, and I know it looks unreasonable."],
+   q:"A peer exec keeps blocking a change that seems clearly better for users. What do you do first?",
+   a:["Escalate it to the CEO","Find out what they’re measured on and what pressure they’re under","Run a usability test to prove them wrong","Ship it behind a feature flag anyway"], c:1,
+   x:"See their perspective. Feedback that seems irrational usually makes sense once you know their targets and their boss." }
+];
+
+const LADDER = [1000,2000,3000,5000,10000,20000,40000,80000,160000,320000,640000,1250000,2500000,5000000,10000000];
+const SAFE = [4, 9];
+const fmt = n => n>=10000000 ? "₹1 Crore" : "₹" + n.toLocaleString("en-IN");
+const TIMER = { 1:45, 2:60, 3:0 };
+
+/* ================================================================== */
+/* AUDIO — every sound synthesized live with Web Audio (no samples)    */
+/* ================================================================== */
+const AU = {
+  ctx:null, master:null, on:true, bed:null,
+  init(){ if (this.ctx) { this.ctx.resume?.(); return; } const C = window.AudioContext||window.webkitAudioContext; if(!C) return;
+    try { this.ctx = new C(); } catch(e){ return; }
+    this.master = this.ctx.createGain(); this.master.gain.value = this.on?0.85:0;
+    const comp = this.ctx.createDynamicsCompressor(); this.master.connect(comp); comp.connect(this.ctx.destination); },
+  setOn(v){ this.on=v; if(this.master) this.master.gain.setTargetAtTime(v?0.85:0, this.ctx.currentTime, .05); },
+  get t(){ return this.ctx ? this.ctx.currentTime : 0; },
+  tone(f, at, dur, type="sine", vol=.2, to=null, attack=.01){
+    if(!this.ctx) return; const o=this.ctx.createOscillator(), g=this.ctx.createGain(); o.type=type; o.frequency.setValueAtTime(f, at);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, at+dur);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at+attack); g.gain.exponentialRampToValueAtTime(0.0001, at+dur);
+    o.connect(g); g.connect(this.master); o.start(at); o.stop(at+dur+.05); },
+  noise(at, dur, vol=.15, f1=800, f2=null, q=1){
+    if(!this.ctx) return; const len=Math.max(1,Math.floor(this.ctx.sampleRate*dur)), b=this.ctx.createBuffer(1,len,this.ctx.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    const s=this.ctx.createBufferSource(); s.buffer=b; const fl=this.ctx.createBiquadFilter(); fl.type="bandpass"; fl.Q.value=q; fl.frequency.setValueAtTime(f1,at);
+    if(f2) fl.frequency.exponentialRampToValueAtTime(f2, at+dur);
+    const g=this.ctx.createGain(); g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol, at+dur*.6); g.gain.exponentialRampToValueAtTime(0.0001, at+dur);
+    s.connect(fl); fl.connect(g); g.connect(this.master); s.start(at); s.stop(at+dur+.05); },
+  chord(fs, at, dur, type="sawtooth", vol=.07){
+    if(!this.ctx) return; const lp=this.ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.setValueAtTime(600,at); lp.frequency.exponentialRampToValueAtTime(3200, at+.12); lp.frequency.exponentialRampToValueAtTime(900, at+dur);
+    const g=this.ctx.createGain(); g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol, at+.04); g.gain.exponentialRampToValueAtTime(0.0001, at+dur);
+    lp.connect(g); g.connect(this.master);
+    fs.forEach(f=>[0,-6,6].forEach(det=>{ const o=this.ctx.createOscillator(); o.type=type; o.frequency.value=f; o.detune.value=det; o.connect(lp); o.start(at); o.stop(at+dur+.05); })); },
+
+  intro(){ const t=this.t+.05; this.noise(t, 1.4, .12, 300, 5000, .8);
+    this.chord([220,277.2,329.6], t+.2, .45); this.chord([246.9,311.1,370], t+.65, .45); this.chord([293.7,370,440,587.3], t+1.1, 1.6, "sawtooth", .09);
+    this.tone(1174.7, t+1.1, 1.4, "triangle", .06); this.tone(55, t+1.1, 1.2, "sine", .35, 40); },
+  qin(){ const t=this.t; this.noise(t, .5, .08, 2000, 400, 2); this.tone(98, t+.05, .5, "sine", .25, 70); },
+  blip(i){ const t=this.t; this.tone([523.3,587.3,659.3,784][i]||600, t, .12, "triangle", .1); },
+  select(){ const t=this.t; this.tone(660, t, .1, "sine", .14); this.tone(990, t+.05, .14, "sine", .1); },
+  lock(){ const t=this.t; this.tone(110, t, .5, "sine", .5, 45); this.noise(t, .35, .2, 400, 120, 1); this.tone(1318.5, t, .25, "triangle", .05); },
+  suspense(sec){ if(!this.ctx) return; const t=this.t+.25; const n=Math.max(2, Math.floor(sec/.55));
+    for(let i=0;i<n;i++){ const at=t+i*.55; this.tone(62, at, .14, "sine", .45, 48); this.tone(58, at+.17, .16, "sine", .35, 44); }
+    this.noise(t, sec, .05, 200, 1800, 3); },
+  correct(){ const t=this.t; [523.3,659.3,784,1046.5].forEach((f,i)=>this.tone(f, t+i*.08, .5, "triangle", .16));
+    this.chord([523.3,659.3,784], t+.32, 1.1, "sawtooth", .06); [2093,2637,3136].forEach((f,i)=>this.tone(f, t+.35+i*.06, .6, "sine", .03)); },
+  wrong(){ const t=this.t; this.tone(233, t, .7, "sawtooth", .12, 110); this.tone(247, t, .7, "square", .06, 116); this.tone(70, t, .6, "sine", .4, 40); },
+  tick(urgent){ const t=this.t; this.tone(urgent?2100:1600, t, .03, "square", urgent?.07:.035); },
+  timeout(){ const t=this.t; [0,.18,.36].forEach(d=>this.tone(880, t+d, .12, "square", .08)); this.tone(220, t+.5, .8, "sawtooth", .1, 110); },
+  lifeline(){ const t=this.t; this.tone(500, t, .45, "sine", .12, 1800); for(let i=0;i<6;i++) this.tone(1500+Math.random()*1800, t+.15+i*.05, .2, "sine", .04); },
+  climb(){ const t=this.t; [392,523.3,659.3].forEach((f,i)=>this.tone(f, t+i*.07, .2, "triangle", .1)); },
+  milestone(){ const t=this.t; this.chord([392,493.9,587.3], t, .4); this.chord([523.3,659.3,784,1046.5], t+.4, 1.3, "sawtooth", .09); this.noise(t+.4, 1, .05, 3000, 8000, .5); },
+  fanfare(){ const t=this.t; const seq=[[261.6,329.6,392],[349.2,440,523.3],[392,493.9,587.3],[523.3,659.3,784,1046.5]];
+    seq.forEach((c,i)=>this.chord(c, t+i*.42, i===3?2.4:.5, "sawtooth", i===3?.1:.08));
+    [1046.5,1318.5,1568,2093].forEach((f,i)=>this.tone(f, t+1.26+i*.09, 1.2, "triangle", .06)); this.noise(t+1.26, 2, .06, 4000, 9000, .4); },
+  walk(){ const t=this.t; this.chord([293.7,370,440], t, .9, "triangle", .1); this.tone(587.3, t+.2, .8, "sine", .06); },
+  bedStart(level){ if(!this.ctx||this.bed) return; const t=this.t; const g=this.ctx.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.05+level*.004, t+1.2);
+    const lp=this.ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=380+level*25; lp.Q.value=4;
+    const lfo=this.ctx.createOscillator(), lg=this.ctx.createGain(); lfo.frequency.value=.13+level*.02; lg.gain.value=160; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    const base=[55, 55.4, 82.4, 110*Math.pow(2,(level%5)/12)]; const os=base.map((f,i)=>{ const o=this.ctx.createOscillator(); o.type=i===3?"triangle":"sawtooth"; o.frequency.value=f; o.connect(lp); o.start(); return o; });
+    lp.connect(g); g.connect(this.master); this.bed={g,os,lfo}; },
+  bedStop(){ if(!this.bed) return; const {g,os,lfo}=this.bed; const t=this.t; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value,.0002),t); g.gain.exponentialRampToValueAtTime(0.0001, t+.4);
+    os.forEach(o=>o.stop(t+.45)); lfo.stop(t+.45); this.bed=null; }
+};
+
+/* ================================================================== */
+/* CONFETTI / PARTICLES                                                */
+/* ================================================================== */
+const FX = (()=>{ const cv=document.getElementById("fx"), cx=cv.getContext("2d"); let parts=[], raf=null;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function size(){ const d=Math.min(2, window.devicePixelRatio||1); cv.width=innerWidth*d; cv.height=innerHeight*d; cx.setTransform(d,0,0,d,0,0); }
+  size(); addEventListener("resize", size);
+  function loop(){ cx.clearRect(0,0,innerWidth,innerHeight); parts=parts.filter(p=>p.life>0);
+    for(const p of parts){ p.vy+=p.g; p.vx*=.992; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.life--; cx.save(); cx.globalAlpha=Math.min(1,p.life/40); cx.translate(p.x,p.y); cx.rotate(p.r); cx.fillStyle=p.c;
+      if(p.s==="spark"){ cx.beginPath(); cx.arc(0,0,p.w/2,0,7); cx.fill(); } else cx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cx.restore(); }
+    raf = parts.length ? requestAnimationFrame(loop) : (cx.clearRect(0,0,innerWidth,innerHeight), null); }
+  const COLORS=["#F7C548","#FFE38A","#FF9A1F","#22D17A","#8AA4FF","#FFFFFF"];
+  function burst(n=160, opts={}){ if(reduce) return; const {x=innerWidth/2, y=innerHeight*.35, spread=1, spark=false}=opts;
+    for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, sp=(2+Math.random()*9)*spread; parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,g:spark?.05:.18,r:Math.random()*6,vr:(Math.random()-.5)*.3,w:spark?3+Math.random()*3:6+Math.random()*6,h:4+Math.random()*8,c:COLORS[i%COLORS.length],life:90+Math.random()*80,s:spark?"spark":"rect"}); }
+    if(!raf) raf=requestAnimationFrame(loop); }
+  function rain(){ if(reduce) return; for(let i=0;i<260;i++) parts.push({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.6,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,g:.04,r:Math.random()*6,vr:(Math.random()-.5)*.25,w:6+Math.random()*7,h:4+Math.random()*8,c:COLORS[i%COLORS.length],life:260+Math.random()*120,s:"rect"});
+    if(!raf) raf=requestAnimationFrame(loop); }
+  return { burst, rain };
+})();
+
+/* Install prompt (only fires where the page is served as a PWA) */
+let installEvt=null;
+addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); installEvt=e; const b=document.getElementById("b-install"); if(b) b.hidden=false; });
+addEventListener("appinstalled", ()=>{ installEvt=null; const b=document.getElementById("b-install"); if(b) b.hidden=true; });
+
+/* ================================================================== */
+/* STATE                                                               */
+/* ================================================================== */
+const STORE="review-room-show-v2";
+const prefs = (()=>{ try { return JSON.parse(localStorage.getItem(STORE)||"{}"); } catch(e){ return {}; } })();
+function savePrefs(){ try { localStorage.setItem(STORE, JSON.stringify(prefs)); } catch(e){} }
+AU.on = prefs.sound !== false;
+
+let G = null;
+function newGame(){
+  const pick = t => Q.map((q,i)=>[q,i]).filter(([q])=>q.t===t).map(([,i])=>i).sort(()=>Math.random()-.5);
+  const pools = {1:pick(1),2:pick(2),3:pick(3)};
+  const order = [...pools[1].slice(0,5), ...pools[2].slice(0,5), ...pools[3].slice(0,5)];
+  const spare = {1:pools[1].slice(5), 2:pools[2].slice(5), 3:pools[3].slice(5)};
+  return { screen:"play", lvl:0, order, spare, life:{fifty:true,poll:true,friend:true,flip:true},
+           sel:null, phase:"intro", removed:[], poll:null, friend:null, left:null, missed:[], learned:[], outcome:null, won:0, walkArm:false, paused:false };
+}
+const cur = () => Q[G.order[G.lvl]];
+const tierOf = lvl => lvl<5?1:lvl<10?2:3;
+const safeWon = lvl => { let w=0; SAFE.forEach(s=>{ if(lvl>s) w=LADDER[s]; }); return w; };
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ================================================================== */
+/* ICONS                                                               */
+/* ================================================================== */
+const IC = {
+  fifty:`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="10" height="8" rx="2"/><rect x="18" y="6" width="10" height="8" rx="2" opacity=".35"/><rect x="4" y="18" width="10" height="8" rx="2" opacity=".35"/><rect x="18" y="18" width="10" height="8" rx="2"/></svg>`,
+  poll:`<svg viewBox="0 0 32 32" fill="currentColor"><rect x="4" y="16" width="5" height="11" rx="1"/><rect x="11" y="8" width="5" height="19" rx="1"/><rect x="18" y="12" width="5" height="15" rx="1"/><rect x="25" y="20" width="4" height="7" rx="1"/></svg>`,
+  friend:`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="11" r="5"/><path d="M6 27c1.5-5.5 5.5-8 10-8s8.5 2.5 10 8"/><path d="M24 5c2 1.4 3 3 3 5" stroke-linecap="round"/></svg>`,
+  flip:`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12a10 10 0 0 1 18-4l2 3"/><path d="M26 5v6h-6"/><path d="M26 20a10 10 0 0 1-18 4l-2-3"/><path d="M6 27v-6h6"/></svg>`,
+  sound:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`,
+  mute:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>`,
+  book:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg>`,
+  install:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>`,
+  info:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>`
+};
+const LIFE_META = {
+  fifty:{ name:"Remove Distractions", short:"50 : 50", desc:"Removes two wrong answers." },
+  poll:{ name:"Poll the Room", short:"Poll", desc:"Your support network votes. They get less reliable as the stakes rise." },
+  friend:{ name:"Ask Priya", short:"Ask Priya", desc:"Your principal designer gives her best guess." },
+  flip:{ name:"Dress Rehearsal", short:"Swap", desc:"Swap this question for another one at the same level." }
+};
+
+/* ================================================================== */
+/* RENDER                                                              */
+/* ================================================================== */
+const app = document.getElementById("app");
+function topbar(){
+  return `<div class="topbar"><div class="logo-sm"><span class="dot" aria-hidden="true"></span>The Review Room <small>· On air</small></div>
+    <div class="tools">
+      <button class="tbtn" type="button" id="b-codex" aria-label="Principles">${IC.book}<span>Principles</span></button>
+      <button class="tbtn" type="button" id="b-install" aria-label="Install app" ${installEvt?'':'hidden'}>${IC.install}<span>Install app</span></button>
+      <button class="tbtn" type="button" id="b-about" aria-label="How to play">${IC.info}<span>How to play</span></button>
+      <button class="tbtn" type="button" id="b-sound" aria-pressed="${AU.on}" aria-label="${AU.on?'Mute sound':'Turn sound on'}">${AU.on?IC.sound:IC.mute}<span>${AU.on?'Sound on':'Muted'}</span></button>
+    </div></div>`;
+}
+function bindTop(){
+  const ib=document.getElementById("b-install"); if(ib) ib.onclick=async()=>{ if(!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch(e){} installEvt=null; ib.hidden=true; };
+  document.getElementById("b-sound").onclick = ()=>{ AU.init(); AU.setOn(!AU.on); prefs.sound=AU.on; savePrefs(); const b=document.getElementById("b-sound"); b.setAttribute("aria-pressed",AU.on); b.setAttribute("aria-label", AU.on?'Mute sound':'Turn sound on'); b.innerHTML=`${AU.on?IC.sound:IC.mute}<span>${AU.on?'Sound on':'Muted'}</span>`; if(AU.on) AU.select(); };
+  document.getElementById("b-codex").onclick = ()=>openModal("codex");
+  document.getElementById("b-about").onclick = ()=>openModal("about");
+}
+
+function renderTitle(){
+  stopTimer(); AU.bedStop(); G=null;
+  app.innerHTML = topbar() + `<section class="title"><div class="title-inner">
+    <div class="eyebrow">A quiz show on <i>Articulating Design Decisions</i> · Tom Greever</div>
+    <div class="mark"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <h1><span>Welcome to</span>The Review<br>Room</h1></div>
+    <p class="lede">You’re in the hot seat as <b>VP of Design at Fathom</b>. Fifteen questions about defending design decisions to the people who decide. Get to the top and win <b>₹1&nbsp;Crore</b>. Every answer comes with the principle behind it.</p>
+    <div class="rules">
+      <div class="rule"><b>15 questions</b><span>The stakes rise from ₹1,000 to ₹1 Crore.</span></div>
+      <div class="rule"><b>2 safe levels</b><span>₹10,000 and ₹3,20,000 are guaranteed once you pass them.</span></div>
+      <div class="rule"><b>4 lifelines</b><span>Remove Distractions, Poll the Room, Ask Priya, Dress Rehearsal.</span></div>
+      <div class="rule"><b>Lock it in</b><span>Nothing counts until you lock it in, just like agreement in the book.</span></div>
+    </div>
+    <button class="cta" type="button" id="start">Take the hot seat</button>
+    <div class="best">${prefs.best? `Your best: <b>${fmt(prefs.best)}</b> · ` : ""}Sound on · keys <kbd>A</kbd>–<kbd>D</kbd> to choose, <kbd>Enter</kbd> to lock in</div>
+  </div></section>`;
+  bindTop();
+  document.getElementById("start").onclick = ()=>{ AU.init(); AU.intro(); FX.burst(90,{spark:true, y:innerHeight*.4}); G=newGame(); setTimeout(()=>startQuestion(), 900); };
+}
+
+function ladderHTML(){
+  return `<aside class="ladder" aria-label="Prize ladder"><h2>Prize ladder</h2>${LADDER.map((v,i)=>i).reverse().map(i=>{
+    const cls=[SAFE.includes(i)?"safe":"", i===14?"top":"", i<G.lvl?"won":"", i===G.lvl?"cur":""].join(" ");
+    return `<div class="rung ${cls}" ${i===G.lvl?'aria-current="step"':''}><span class="n">${i<G.lvl?"✓":i+1}</span><span class="amt">${fmt(LADDER[i])}</span><span class="tag">${SAFE.includes(i)?"Safe":""}</span></div>`; }).join("")}</aside>`;
+}
+function lifeHTML(){
+  return `<div class="lifelines" role="group" aria-label="Lifelines">${Object.keys(LIFE_META).map(k=>{
+    const m=LIFE_META[k], avail=G.life[k], can = avail && G.phase==="ask";
+    return `<button class="life ${avail?'':'used'}" type="button" data-life="${k}" ${can?'':'disabled'} title="${esc(m.name)}: ${esc(m.desc)}" aria-label="${esc(m.name)}. ${esc(m.desc)}${avail?'':' Used.'}">${IC[k]}<span class="lbl">${m.short}</span></button>`; }).join("")}</div>`;
+}
+function timerHTML(){
+  const tot = TIMER[tierOf(G.lvl)];
+  if(!tot) return `<div class="timer off" aria-label="No time limit"><svg viewBox="0 0 74 74"><circle class="track" cx="37" cy="37" r="32" fill="none" stroke-width="6"/></svg><span class="num">NO<br>CLOCK</span></div>`;
+  const left = G.left ?? tot, C=2*Math.PI*32;
+  return `<div class="timer ${left<=10?'low':''}" id="timer" role="timer" aria-label="${left} seconds left"><svg viewBox="0 0 74 74"><circle class="track" cx="37" cy="37" r="32" fill="none" stroke-width="6"/><circle class="prog" id="tprog" cx="37" cy="37" r="32" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-left/tot)}"/></svg><span class="num" id="tnum">${left}</span></div>`;
+}
+const HOST_LINES = {
+  intro:["Here’s your next question.","Let’s see how you handle this one.","The room is watching. Here it comes.","Steady now."],
+  ask:["Take your time.","No rush. Read every option.","Think about what the book says.","What would Greever do?"],
+  sel:["Is that the one you want to lock in?","You can still change your mind.","Sure about that one?"],
+  locked:["Locked in. Let’s see…","No going back now…","Let’s find out…"]
+};
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+let lastHost = "";
+function hostLine(){
+  const lvl=G.lvl; let s="";
+  if (G.phase==="intro") s = lvl===0? `Welcome to the hot seat. <b>Question 1, for ${fmt(LADDER[0])}.</b>` : ((lvl-1)===SAFE[0]||(lvl-1)===SAFE[1]? `You’ve banked <b>${fmt(safeWon(lvl))}</b> for sure. ` : "") + `<b>Question ${lvl+1}, for ${fmt(LADDER[lvl])}.</b> ${rnd(HOST_LINES.intro)}`;
+  else if (G.phase==="ask") s = G.sel==null ? rnd(HOST_LINES.ask) : rnd(HOST_LINES.sel);
+  else if (G.phase==="locked") s = rnd(HOST_LINES.locked);
+  else if (G.phase==="reveal") s = G.outcome==="right" ? (lvl===14? "<b>You’ve done it. ₹1 Crore!</b>" : `Correct! <b>${fmt(LADDER[lvl])}</b> is yours.`) : G.outcome==="timeout" ? "Time’s up. I’m sorry." : "Oh no. That’s not the one.";
+  lastHost = s; return s;
+}
+
+function renderPlay(keepHost){
+  const q=cur(), lvl=G.lvl;
+  const ansHidden = G.phase==="intro";
+  const showRight = G.phase==="reveal";
+  const walkAmt = fmt(lvl?LADDER[lvl-1]:0);
+  app.innerHTML = topbar() + `<div class="game"><div class="stagecol">
+    <div class="ladder-mini"><span>Question ${lvl+1} of 15</span><span>For <b>${fmt(LADDER[lvl])}</b></span><span>Safe <b>${fmt(safeWon(lvl))}</b></span></div>
+    <div class="desk">${lifeHTML()}${timerHTML()}</div>
+    <div class="host"><div class="av" aria-hidden="true">HOST</div><p id="hostline" aria-live="polite">${keepHost&&lastHost?lastHost:hostLine()}</p></div>
+    <article class="qcard ${G.phase==="intro"?'enter':''}">
+      <div class="qmeta"><span class="qnum">Question ${lvl+1} · ${LAW[q.law].ch}</span><span class="qfor">${fmt(LADDER[lvl])}</span></div>
+      ${q.who?`<p class="quote"><b>${esc(q.who[0])}:</b> “${esc(q.who[1])}”</p>`:""}
+      <p class="qtext">${esc(q.q)}</p>
+    </article>
+    <div class="answers" role="group" aria-label="Answers">${q.a.map((a,i)=>{
+      const cls=["ans", ansHidden?"hide":"", G.removed.includes(i)?"gone":"", G.sel===i?"sel":"", G.sel===i&&G.phase==="locked"?"locked":"",
+        showRight&&i===q.c?"right":"", showRight&&G.sel===i&&i!==q.c?"wrong":""].join(" ");
+      const dis = G.phase!=="ask" || G.removed.includes(i);
+      return `<button class="${cls}" type="button" data-i="${i}" ${dis?'disabled':''} aria-pressed="${G.sel===i}"><span class="key"><i>${"ABCD"[i]}</i></span><span class="txt">${esc(a)}</span>${G.poll&&!G.removed.includes(i)?`<span class="poll">${G.poll[i]}%</span><span class="pollbar" data-w="${G.poll[i]}"></span>`:""}</button>`; }).join("")}</div>
+    ${G.friend?`<div class="friend"><div class="av" aria-hidden="true">PR</div><div><small>Priya Raman · Principal Designer</small><p>${G.friend}</p></div></div>`:""}
+    ${G.phase==="reveal"? revealHTML() : `<div class="lockrow">
+      <button class="lockbtn" type="button" id="lock" ${G.sel!=null&&G.phase==="ask"?'':'disabled'}>Lock it in</button>
+      <button class="walk ${G.walkArm?'armed':''}" type="button" id="walk" ${G.phase==="ask"?'':'disabled'}>${G.walkArm? `Tap again to leave with ${walkAmt}` : `Walk away with ${walkAmt}`}</button>
+      <span class="hint">Keys <kbd>A</kbd>–<kbd>D</kbd>, then <kbd>Enter</kbd></span></div>`}
+  </div>${ladderHTML()}</div>`;
+  bindTop(); bindPlay();
+  if (G.poll) requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll(".pollbar").forEach(b=>b.style.width=b.dataset.w+"%")));
+}
+
+function revealHTML(){
+  const q=cur(), l=LAW[q.law], ok=G.outcome==="right";
+  const last = G.lvl===14;
+  const btn = ok ? (last? "See your winnings" : `Next: ${fmt(LADDER[G.lvl+1])}`) : "See your result";
+  return `<section class="reveal" id="reveal"><div class="reveal-grid"><div style="display:grid;gap:10px;min-width:0">
+      <div class="verdict ${ok?'ok':'no'}">${ok? "Correct" : G.outcome==="timeout"? "Out of time" : "Wrong answer"}</div>
+      ${ok?"":`<p>The right answer was <b>${"ABCD"[q.c]}: ${esc(q.a[q.c])}</b>.</p>`}
+      <p>${esc(q.x)}</p>
+      <button class="cta nextbtn" type="button" id="next">${btn}</button>
+    </div>
+    <article class="note"><span class="lnum">Principle ${String(l.n).padStart(2,"0")} · ${l.ch}</span><h3>${esc(l.title)}</h3><p>${esc(l.gist)}</p><p class="vp"><b>As VP:</b> ${esc(l.vp)}</p></article>
+  </div></section>`;
+}
+
+/* ================================================================== */
+/* GAME FLOW                                                           */
+/* ================================================================== */
+let tId=null;
+function stopTimer(){ if(tId){ clearInterval(tId); tId=null; } }
+function startTimer(){
+  stopTimer(); const tot=TIMER[tierOf(G.lvl)]; if(!tot) return; if(G.left==null) G.left=tot;
+  tId=setInterval(()=>{ if(!G||G.phase!=="ask"||G.paused) return; G.left--; const el=document.getElementById("timer");
+    if(el){ const C=2*Math.PI*32; document.getElementById("tprog").style.strokeDashoffset=C*(1-G.left/tot); document.getElementById("tnum").textContent=G.left; el.classList.toggle("low", G.left<=10); el.setAttribute("aria-label", G.left+" seconds left"); }
+    if(G.left<=10 && G.left>0) AU.tick(G.left<=5);
+    if(G.left<=0){ stopTimer(); timeUp(); } }, 1000);
+}
+let seqTimers=[];
+function clearSeq(){ seqTimers.forEach(clearTimeout); seqTimers=[]; }
+function startQuestion(){
+  clearSeq(); stopTimer(); AU.bedStop();
+  G.phase="intro"; G.sel=null; G.removed=[]; G.poll=null; G.friend=null; G.left=null; G.walkArm=false; G.outcome=null;
+  renderPlay(); AU.qin();
+  const tiles=[...document.querySelectorAll(".ans")];
+  tiles.forEach((t,i)=>seqTimers.push(setTimeout(()=>{ t.classList.remove("hide"); t.classList.add("pop"); AU.blip(i); }, 700+i*260)));
+  seqTimers.push(setTimeout(()=>{ G.phase="ask"; renderPlay(); AU.bedStart(G.lvl); startTimer(); }, 700+4*260+150));
+}
+function choose(i){ if(!G||G.phase!=="ask"||G.removed.includes(i)) return; G.sel=i; G.walkArm=false; AU.select(); renderPlay(); }
+function lockIn(){
+  if(!G||G.phase!=="ask"||G.sel==null) return; G.phase="locked"; stopTimer(); AU.bedStop(); AU.lock();
+  const wait = 1.4 + G.lvl*0.13; AU.suspense(wait); renderPlay();
+  seqTimers.push(setTimeout(()=>reveal(G.sel===cur().c ? "right" : "wrong"), wait*1000+250));
+}
+function timeUp(){ G.phase="locked"; AU.bedStop(); AU.timeout(); renderPlay(); seqTimers.push(setTimeout(()=>reveal("timeout"), 900)); }
+function reveal(outcome){
+  const q=cur(); G.outcome=outcome; G.phase="reveal";
+  if(!G.learned.includes(q.law)) G.learned.push(q.law);
+  if(outcome==="right"){ G.won=LADDER[G.lvl]; AU.correct();
+    document.body.classList.add("flash-right"); setTimeout(()=>document.body.classList.remove("flash-right"),900);
+    if(G.lvl===14){ setTimeout(()=>{ AU.fanfare(); FX.rain(); FX.burst(220); }, 500); }
+    else if(SAFE.includes(G.lvl)){ setTimeout(()=>{ AU.milestone(); FX.burst(200); }, 450); }
+    else FX.burst(70, {spark:true, y:innerHeight*.5, spread:.7});
+  } else { G.missed.push(q.law); G.won=safeWon(G.lvl); AU.wrong();
+    document.body.classList.add("flash-wrong","shake"); setTimeout(()=>document.body.classList.remove("flash-wrong","shake"),900); }
+  renderPlay();
+  document.getElementById("reveal")?.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block:"nearest"});
+}
+function nextQ(){
+  if(G.outcome==="right" && G.lvl<14){ G.lvl++; AU.climb(); window.scrollTo({top:0}); startQuestion(); }
+  else endGame(G.outcome==="right"?"top":"out");
+}
+function walkAway(){
+  if(!G||G.phase!=="ask") return;
+  if(!G.walkArm){ G.walkArm=true; renderPlay(true); return; }
+  stopTimer(); AU.bedStop(); AU.walk(); G.won = G.lvl? LADDER[G.lvl-1] : 0; endGame("walk");
+}
+function useLife(k){
+  if(!G||!G.life[k]||G.phase!=="ask") return; G.life[k]=false; AU.lifeline(); FX.burst(40,{spark:true, y:120, spread:.5});
+  const q=cur(), tier=tierOf(G.lvl);
+  const alive=[0,1,2,3].filter(i=>!G.removed.includes(i));
+  const wrongAlive=alive.filter(i=>i!==q.c);
+  if(k==="fifty"){ const w=[...wrongAlive].sort(()=>Math.random()-.5); G.removed=G.removed.concat(w.slice(0,2)); if(G.removed.includes(G.sel)) G.sel=null; if(G.poll){ G.poll=null; } }
+  if(k==="poll"){ const reliable = Math.random() < ({1:.92,2:.78,3:.6}[tier]) || !wrongAlive.length;
+    const top = reliable? q.c : wrongAlive[Math.floor(Math.random()*wrongAlive.length)];
+    const w = alive.map(i=> i===top ? 40+Math.random()*30 : (i===q.c? 15+Math.random()*15 : 3+Math.random()*14));
+    const sum=w.reduce((a,b)=>a+b,0); const p=[0,0,0,0]; alive.forEach((i,j)=>p[i]=Math.round(w[j]/sum*100));
+    p[top]+=100-p.reduce((a,b)=>a+b,0); G.poll=p; }
+  if(k==="friend"){ const sure = Math.random() < ({1:.95,2:.82,3:.68}[tier]) || !wrongAlive.length;
+    const guess = sure? q.c : wrongAlive[Math.floor(Math.random()*wrongAlive.length)];
+    const conf = tier===1? "I’m pretty sure" : tier===2? "I think" : "Honestly, I’m not certain, but I’d lean toward";
+    G.friend = `“${conf} it’s <b>${"ABCD"[guess]}</b>. That one sounds most like Greever’s ${esc(LAW[q.law].ch)}.”`; }
+  if(k==="flip"){ const nx=G.spare[tier].shift(); if(nx!=null){ G.order[G.lvl]=nx; startQuestion(); return; } }
+  renderPlay(true);
+}
+function bindPlay(){
+  document.querySelectorAll(".ans").forEach(b=>b.onclick=()=>choose(+b.dataset.i));
+  document.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>useLife(b.dataset.life));
+  const lk=document.getElementById("lock"); if(lk) lk.onclick=lockIn;
+  const wk=document.getElementById("walk"); if(wk) wk.onclick=walkAway;
+  const nx=document.getElementById("next"); if(nx) nx.onclick=nextQ;
+}
+document.addEventListener("keydown", e=>{
+  if(document.getElementById("modal-root").firstChild){ if(e.key==="Escape") closeModal(); return; }
+  if(!G||G.screen!=="play") return; const k=e.key.toLowerCase();
+  if(k.length===1 && "abcd".includes(k)){ choose("abcd".indexOf(k)); }
+  else if(e.key==="Enter" && G.phase==="ask" && G.sel!=null){ const tgt=e.target; if(tgt&&tgt.tagName==="BUTTON"&&!tgt.classList.contains("ans")) return; e.preventDefault(); lockIn(); }
+});
+
+/* ================================================================== */
+/* END SCREEN                                                          */
+/* ================================================================== */
+const RANKS=[[0,"Pixel Pusher","You made good things and lost them in the room."],[5,"Defender","You can hold your ground. Next, learn to bring the room with you."],[10,"Articulator","You explain decisions clearly, and the room mostly follows."],[13,"Trusted Partner","Execs bring you problems instead of solutions."],[15,"Seat at the Table","Design shapes the strategy. This is Greever’s goal."]];
+const GM_PROMPTS = [
+  ["Live review", "Play Nadia, a founder-CEO, in a live design review of our new Home. Push back with solution-style feedback. After each of my replies, score me against the Articulating Design Decisions principles (listening, Lead with a YES, IDEAL, the four messages) and tell me what a stronger answer would be."],
+  ["Hostile CTO", "Play Lena, a CTO who thinks my team overdesigns. Raise feasibility objections. Grade whether I lead with yes, check my ego, and pick the right message type."],
+  ["Coach mode", "I’m a VP of Design. Play a junior designer who defends work with “it feels cleaner.” I’ll coach you, and you grade my coaching against Greever’s ‘what makes a good design good’."],
+  ["My real case", "Here’s a real situation from my week: [describe it]. Run it as a quiz-show scenario with four options and a debrief tied to the book’s principles."]
+];
+function endGame(how){
+  clearSeq(); stopTimer(); AU.bedStop(); G.screen="end";
+  const reached = how==="top"? 15 : G.lvl;
+  let record=false;
+  if(G.won>0 && (!prefs.best || G.won>prefs.best)){ prefs.best=G.won; record=true; savePrefs(); }
+  if(how==="top") setTimeout(()=>FX.rain(), 300);
+  const rank = RANKS.filter(r=>reached>=r[0]).pop();
+  const missed=[...new Set(G.missed)].map(id=>LAW[id]);
+  app.innerHTML = topbar() + `<section class="end">
+    <div class="eyebrow">${how==="top"?"Top of the ladder":how==="walk"?"You walked away with":"You leave with"}</div>
+    <div class="won">${G.won? fmt(G.won) : "₹0"}</div>
+    ${record?`<div class="eyebrow" style="color:var(--gold)">New personal best</div>`:""}
+    <div class="rank">${rank[1]}</div><p>${rank[2]}</p>
+    <div class="stats">
+      <div class="stat"><b>${reached}/15</b><span>Questions cleared</span></div>
+      <div class="stat"><b>${Object.values(G.life).filter(v=>!v).length}/4</b><span>Lifelines used</span></div>
+      <div class="stat"><b>${G.learned.length}</b><span>Principles seen</span></div>
+      <div class="stat"><b>${prefs.best?fmt(prefs.best):"₹0"}</b><span>Personal best</span></div>
+    </div>
+    <div class="lockrow" style="justify-content:center"><button class="cta" type="button" id="again">Play again</button><button class="walk" type="button" id="home">Back to title</button></div>
+    ${missed.length?`<div class="section"><h3>Study this before your next game</h3><div class="notes">${missed.map(noteHTML).join("")}</div></div>`:""}
+    <div class="section"><h3>Practice live with Claude as Game Master</h3><p class="hint" style="margin:0">Copy a prompt into a Claude chat to rehearse in your own words, with stakeholders who push back.</p>
+      ${GM_PROMPTS.map((p,i)=>`<div class="prompt"><div style="min-width:0"><b>${esc(p[0])}</b><code id="gm-${i}">${esc(p[1])}</code></div><button class="walk" type="button" data-copy="${i}">Copy</button></div>`).join("")}</div>
+  </section>`;
+  bindTop();
+  document.getElementById("again").onclick=()=>{ AU.init(); AU.intro(); G=newGame(); setTimeout(startQuestion, 700); };
+  document.getElementById("home").onclick=renderTitle;
+  document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.copy, t=GM_PROMPTS[i][1];
+    const fb=()=>{ const r=document.createRange(); r.selectNodeContents(document.getElementById("gm-"+i)); const s=getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent="Selected. Press Ctrl/Cmd+C."; };
+    try { navigator.clipboard.writeText(t).then(()=>b.textContent="Copied", fb); } catch(e){ fb(); } });
+  window.scrollTo({top:0});
+}
+function noteHTML(l){ return `<article class="note"><span class="lnum">Principle ${String(l.n).padStart(2,"0")} · ${l.ch}</span><h3>${esc(l.title)}</h3><p>${esc(l.gist)}</p><p class="vp"><b>As VP:</b> ${esc(l.vp)}</p><span class="lnum">${esc(l.sec)}</span></article>`; }
+
+/* ================================================================== */
+/* MODALS                                                              */
+/* ================================================================== */
+let lastFocus=null;
+function openModal(kind){
+  lastFocus=document.activeElement;
+  const body = kind==="codex"
+    ? `<p class="hint" style="margin:0">One principle per section of the book, in order. Every question in the show is built on one of these.</p><div class="notes">${LAWS.map(l=>noteHTML(LAW[l.id])).join("")}</div>`
+    : `<div class="about"><ul>
+        <li><b>Climb the ladder.</b> Fifteen questions from ₹1,000 to ₹1 Crore. Questions 1–5 have a 45-second clock, 6–10 have 60 seconds, and 11–15 have no clock but get harder. The clock pauses while this window is open.</li>
+        <li><b>Lock it in.</b> Choosing an answer doesn’t count until you press <b>Lock it in</b>. Greever’s IDEAL ends the same way, by locking in agreement.</li>
+        <li><b>Safe levels.</b> Once you pass ₹10,000 and ₹3,20,000, they’re guaranteed. A wrong answer drops you back to the last safe level. You can walk away with what you’ve won before you lock in.</li>
+        <li><b>Lifelines, one use each:</b> <i>Remove Distractions</i> (removes two wrong answers), <i>Poll the Room</i> (your support network votes and gets less reliable higher up), <i>Ask Priya</i> (your principal designer guesses), <i>Dress Rehearsal</i> (swaps the question for another one at the same level).</li>
+        <li><b>Learn as you play.</b> Every answer reveals the principle behind it. Your missed principles are collected at the end for study.</li>
+        <li><b>Install it.</b> On the web version, use <b>Install app</b> in the top bar (Chrome, Edge, Android). On iPhone or iPad, tap Share, then <b>Add to Home Screen</b>. Once installed, it works offline.</li>
+       </ul>
+       <p><b>Sources.</b> The preface story, “the most articulate person usually wins” and the full table of contents come from the preview PDF of <i>Articulating Design Decisions</i> (Tom Greever, O’Reilly, 2nd ed., 2020). Principles from Chapters 2–11 are paraphrased summaries based on the chapter and section titles and on Claude’s knowledge of the book. Check them against your copy. The quiz-show format is a genre homage. Fathom, its people and the show are fictional, and all music and sound effects are synthesized live in your browser.</p></div>`;
+  document.getElementById("modal-root").innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal-in">
+    <div class="modal-head"><h2 id="mtitle">${kind==="codex"?"The principles":"How to play"}</h2><button class="tbtn" type="button" id="mclose">Close</button></div>${body}</div></div>`;
+  const m=document.querySelector(".modal"); m.onclick=e=>{ if(e.target===m) closeModal(); };
+  document.getElementById("mclose").onclick=closeModal; document.getElementById("mclose").focus();
+  if(G) G.paused=true;
+}
+function closeModal(){ document.getElementById("modal-root").innerHTML=""; if(G) G.paused=false; lastFocus?.focus?.(); }
+
+/* ================================================================== */
+/* BOOT                                                                */
+/* ================================================================== */
+renderTitle();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
