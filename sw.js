@@ -1,5 +1,5 @@
 /* Service worker for The Review Room: offline play after the first visit. */
-const CACHE = "review-room-df583b0066";
+const CACHE = "review-room-221553f832";
 const FONT_CACHE = "review-room-fonts";
 const SHELL = [
   "./",

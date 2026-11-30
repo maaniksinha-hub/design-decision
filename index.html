@@ -160,6 +160,15 @@ body.shake .shell { animation: shake .45s; }
 .qfor { font-family: var(--f-display); font-weight: 700; font-size: 14px; color: var(--ink); }
 .quote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--gold); background: rgba(247,197,72,.07); border-radius: 0 10px 10px 0; font-size: 15.5px; }
 .quote b { color: var(--gold); font-weight: 700; }
+.say { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 12px; align-items: start; }
+.sav { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 13px; color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.15); }
+.sbody { background: rgba(247,197,72,.07); border: 1px solid rgba(247,197,72,.28); border-radius: 4px 14px 14px 14px; padding: 10px 14px; }
+.swho { font-size: 12.5px; color: var(--muted); }
+.swho b { color: var(--gold); font-weight: 700; }
+.sbody p { margin: 2px 0 0; font-size: 16.5px; line-height: 1.45; }
+.say.good .sbody { background: rgba(34,209,122,.10); border-color: rgba(34,209,122,.45); }
+.say.bad .sbody { background: rgba(255,69,96,.10); border-color: rgba(255,69,96,.45); }
+.say.good .swho b { color: var(--right); } .say.bad .swho b { color: var(--wrong); }
 .qtext { margin: 0; font-family: var(--f-display); font-weight: 500; font-size: clamp(18px, 2.3vw, 23px); line-height: 1.35; text-wrap: balance; }
 .qcard.enter { animation: qin .55s cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes qin { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -173,7 +182,7 @@ body.shake .shell { animation: shake .45s; }
 .ans .key { width: 30px; height: 30px; margin: 2px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 13px; color: var(--gold);
   border: 1.5px solid var(--gold); border-radius: 8px; transform: rotate(45deg); }
 .ans .key i { transform: rotate(-45deg); font-style: normal; }
-.ans .txt { font-size: 15.5px; line-height: 1.4; }
+.ans .txt { font-size: 15px; line-height: 1.42; }
 .ans.hide { visibility: hidden; }
 .ans.pop { animation: pop .35s ease-out both; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -387,123 +396,249 @@ const LAWS = [
 ];
 const LAW = Object.fromEntries(LAWS.map((l,i)=>[l.id,{...l,n:i+1}]));
 
-/* ================================================================== */
-/* QUESTION BANK — tier 1 (Q1–5), tier 2 (Q6–10), tier 3 (Q11–15)      */
-/* ================================================================== */
+const CAST = {
+  ceo:{ ini:"NF", name:"Nadia Ferro", role:"Founder & CEO", col:"#8A3FFC" },
+  cpo:{ ini:"OA", name:"Owen Achebe", role:"Chief Product Officer", col:"#0F7C8C" },
+  cto:{ ini:"LS", name:"Lena Sørby", role:"CTO", col:"#C2571A" },
+  priya:{ ini:"PR", name:"Priya Raman", role:"Principal Designer, your team", col:"#3C5BD6" },
+  marco:{ ini:"MD", name:"Marco Díaz", role:"Chief Revenue Officer", col:"#4A6B2C" },
+  board:{ ini:"BM", name:"Board member", role:"Series C lead investor", col:"#6B6F8F" },
+  room:{ ini:"•", name:"The room", role:"", col:"#2E3488" }
+};
+const PH = { 1:"Before the meeting", 2:"In the review", 3:"After the meeting" };
+
+/* Every question is a moment in one story: you, VP of Design at Fathom, taking a Home redesign
+   from the CEO's first Slack message to the board. Answers are what you'd say or do. */
 const Q = [
- // ---------- tier 1 ----------
- { t:1, law:"ask", who:["Nadia, CEO","Board meeting is on the 18th. Can your team redesign Home?"],
-   q:"In Greever’s preface, a VP of marketing tells him the first thing to ask about any new project is…",
-   a:["“What’s the timeline?”","“Is it print or web?”","“What are we trying to communicate?”","“What’s the budget?”"], c:2,
-   x:"Greever answered with format, color, photography and timeline, and was told he was wrong. The first question is what the work has to communicate. Logistics come later." },
- { t:1, law:"comm", q:"According to Greever, when a team argues about design, who usually wins?",
-   a:["Whoever ran the most user tests","The most articulate person in the room","The most senior person","Whoever made the most polished mockup"], c:1,
-   x:"Chapter 1: the ability to articulate design decisions is critical because the most articulate person usually wins. It’s what separates a good designer from a great one." },
- { t:1, law:"good", who:["Priya, your principal designer","It’s good because it just feels cleaner and more minimal."],
-   q:"What’s the main weakness of Priya’s rationale?",
-   a:["Minimalism is out of fashion","It’s subjective taste, not a problem solved","She should say “bold” instead","Nothing. It’s a strong rationale."], c:1,
-   x:"Greever asks candidates “What makes a good design good?” and pushes back on answers like “simplicity.” Taste always meets other taste. Tie each decision to the problem it solves." },
- { t:1, law:"distract", q:"Your CEO spends the review asking who “John Doe” is and why revenue shows $0. Which prep step did you skip?",
-   a:["Remove distractions","Do a dress rehearsal","Identify influencers","Follow up fast"], c:0,
-   x:"Fake names, $0 charts and lorem ipsum attract feedback that has nothing to do with the decision. Use realistic content." },
- { t:1, law:"memory", q:"In an exec design review, who should take the notes?",
-   a:["You, so nothing is missed","Nobody, because notes make execs guarded","Someone else, so you can focus on listening","Only the CEO’s assistant"], c:2,
-   x:"Optimize for memory: write everything down, but let a teammate do it so your attention stays on the people in the room." },
- { t:1, law:"yes", who:["Lena, CTO","That interaction is three sprints. We don’t have three sprints."],
-   q:"What’s Greever’s recommended opening move?",
-   a:["“No, but users really need it.”","Agree with what’s valid first: “Yes, and…”","Escalate it to the CEO","Stay silent and move on"], c:1,
-   x:"Lead with a yes. Agreeing with the valid part gets people listening, and you can still steer toward the outcome users need." },
- { t:1, law:"followup", q:"When should your recap of a design review go out?",
-   a:["Once the revised designs are ready","At next week’s standup","The same day, while everyone’s memory still matches","Only if someone asks for it"], c:2,
-   x:"Follow up fast. The written recap of decisions, changes, owners and open questions becomes the record before memories drift." },
- { t:1, law:"vocab", q:"Which line best follows Greever’s advice to change your vocabulary?",
-   a:["“I feel like users want fewer charts.”","“Trust me, I’ve done this for fifteen years.”","“In testing, 6 of 8 people missed alert setup.”","“Obviously the old one was bad.”"], c:2,
-   x:"Drop “I feel”, “trust me” and “obviously”. Talk about users and evidence, so the conversation is about them and not about you." },
- { t:1, law:"implicit", who:["Nadia, CEO","Make the revenue number huge. And red."],
-   q:"How should you treat this feedback?",
-   a:["As an exact spec to build","As a solution hiding a problem you should uncover","As a test of your loyalty","As noise to ignore politely"], c:1,
-   x:"Stakeholders speak in solutions. Listen for the problem underneath. Here it’s probably “the board must see that we create value.”" },
- { t:1, law:"context", q:"What should you do in the first minute of a design review?",
-   a:["Show the most impressive screen","Restate the goal, what’s decided, and the feedback you need","Apologize for the unfinished parts","Let the execs react freely"], c:1,
-   x:"Set the context. Without it, people react to whatever they notice first, which is usually a color." },
- { t:1, law:"rel", q:"When is the best time to build a relationship with the CTO?",
-   a:["When you need something hard built","Regularly, before you need anything","Through the CEO, as a formal channel","After launch, to celebrate"], c:1,
-   x:"Build good relationships before you need them. Trust you’ve built in calm times is what gets you the benefit of the doubt later." },
+ // ================= TIER 1 · BEFORE THE MEETING =================
+ { t:1, law:"ask", scene:"Mon 08:12 · Slack DM", who:"ceo",
+   line:"Board meeting’s on the 18th. I want the new Home to be part of the story. Can your team redesign it? What do you need from me?",
+   ask:"What do you reply?",
+   a:["“On it! What’s the deadline, and is this desktop only?”","“We have last quarter’s concept in Figma. I’ll send it over now.”","“Before we touch pixels: what should a new customer understand in their first minute, and what should the board take away?”","“Let me put a six-week research plan together first.”"], c:2,
+   win:"“Good question. Customers who set up three alerts in week one retain at twice the rate. I want the board to see that we drive retention, not just dashboards.”",
+   lose:"“Before the 18th. Desktop’s fine.” She’s gone. You have a deadline but no goal, and nothing to defend the design with later.",
+   x:"In the preface, Greever answers a VP’s question with format, color and timeline, and she tells him he’s wrong. The first question is always what the work has to communicate." },
+ { t:1, law:"good", scene:"Wed 14:00 · Design crit", who:"priya",
+   line:"I moved alert setup into the side rail. It just feels cleaner. Less is more, right?",
+   ask:"How do you coach her before the exec review?",
+   a:["“Love it. Take it to the review as it is.”","“For each module, tell me what problem it solves, for whom, and why this beats the alternatives.”","“Make three more variants so Nadia can pick.”","“I’ll present it for you. I know how to handle Nadia.”"], c:1,
+   win:"Priya pauses. “…If three alerts drive retention, alert setup shouldn’t be in the rail at all.” She moves it to center stage herself.",
+   lose:"Monday, Nadia says “make it pop,” and Priya has nothing but taste to answer with. Taste against taste, and the CEO’s taste wins.",
+   x:"Greever asks designers what makes a good design good and pushes back on “clean” and “simple.” A design is good for a business when it solves a defined problem." },
+ { t:1, law:"infl", scene:"Thu 09:00 · Your calendar", who:"priya",
+   line:"You’ve got one free 30-minute slot before Monday. Nadia, Owen and Lena are on the invite. Who are you meeting?",
+   ask:"Who gets the slot?",
+   a:["Nadia. She’s the one who decides.","Priya, to polish the slides together.","Nobody. Save the time for prep.","Marco, the CRO. He isn’t invited, but Nadia always checks with him after reviews."], c:3,
+   win:"Marco: “Glad you asked. Five of my enterprise deals are stuck on onboarding. If Home fixes that, I’ll back it with Nadia.”",
+   lose:"Monday goes well. Then Nadia has lunch with Marco, and by 3pm the decision is “on hold.”",
+   x:"The decision-maker isn’t the only person who matters. Find who they listen to, including people who aren’t in the meeting." },
+ { t:1, law:"rel", scene:"Thu 12:30 · Hallway", who:"cto",
+   line:"Heads-up: my team is at capacity until the platform migration is done. Don’t plan on anything fancy.",
+   ask:"What’s your move?",
+   a:["“Understood. We’ll design around whatever capacity is left.”","“I’ll ask Nadia to put Home ahead of the migration.”","“Can we grab coffee? I want to understand the migration so Home helps it instead of fighting it.”","“Design shouldn’t be limited by engineering capacity.”"], c:2,
+   win:"Over coffee you learn that any component built on the new platform counts toward her migration goal. That will matter on Monday.",
+   lose:"Lena hears about the custom alert builder for the first time on Monday, in front of the CEO.",
+   x:"Build relationships before you need them, and see their perspective. Time spent outside high-stakes meetings is what earns the benefit of the doubt." },
+ { t:1, law:"story", scene:"Thu 16:00 · 1:1 with Owen", who:"cpo",
+   line:"Before Monday, tell me: what do you think I actually care about here?",
+   ask:"Which stakeholder story do you have for Owen?",
+   a:["“As CPO, you want the best-looking Home in the market so the press covers it.”","“As CPO, you want activation to go from 40% to 55% this half, so you can defend the roadmap with numbers.”","“As CPO, you want fewer design meetings.”","“As CPO, you want every customer request shipped.”"], c:1,
+   win:"Owen: “That’s it exactly. Show me how Home moves activation and you have my vote.”",
+   lose:"You pitch him on looks. He spends the review asking for data you didn’t bring.",
+   x:"Write stakeholder stories (“As the CPO, I want ___ so that ___”). Each executive hears your rationale through their own story." },
+ { t:1, law:"distract", scene:"Sun 20:30 · Final prep", who:"priya",
+   line:"The demo data is still lorem ipsum and the charts say $0. We have one evening left. Do we fix that or add more screens?",
+   ask:"What do you do?",
+   a:["“Add the thirty extra screens so they see the effort.”","“Add entrance animations to wow them.”","“Leave it. They know it’s a mockup.”","“Swap in realistic customer data so nothing pulls attention from the decision.”"], c:3,
+   win:"Monday, nobody asks who “John Doe” is. Every comment is about the layout decision.",
+   lose:"Nadia spends ten minutes asking why revenue says $0. The decision you needed never gets discussed.",
+   x:"Remove distractions. Placeholder content collects feedback that has nothing to do with the decision." },
+ { t:1, law:"anticipate", scene:"Sun 21:00 · Final prep", who:"priya",
+   line:"Nadia always asks for a bigger revenue number. What if she does it on Monday?",
+   ask:"How do you prepare?",
+   a:["“Build that version too, so we can show it and explain why we chose the other one.”","“We’ll handle it live.”","“Make the number bigger now so she doesn’t ask.”","“Hide the revenue area entirely.”"], c:0,
+   win:"When she asks, you flip to the variant: “We tried that. Here’s why the alert-first version tells your story better.” She nods.",
+   lose:"You improvise. She has a clear picture in her head and you don’t, so she wins the argument.",
+   x:"Anticipate reactions. A prepared alternative shows you explored the idea and lets you show why yours works better." },
+ { t:1, law:"memory", scene:"Sun 21:30 · Slack", who:"cpo",
+   line:"Anything you want from me in Monday’s review?",
+   ask:"What do you ask Owen for?",
+   a:["“Just watch and see what you think.”","“Back me up whatever Nadia says.”","“Could you take notes? Then I can focus on listening, and you’ll have the record for your OKR review.”","“Could you present the design?”"], c:2,
+   win:"Owen’s notes become the official recap, and he now has a stake in the outcome.",
+   lose:"Two weeks later, nobody agrees on what Nadia actually asked for.",
+   x:"Optimize for memory and create a support network. A note-taker who isn’t you keeps the record and keeps your attention on the people." },
+ { t:1, law:"rehearse", scene:"Sun 21:45 · DM", who:"priya",
+   line:"I’m presenting the alert builder on Monday and I’m nervous Nadia will grill me.",
+   ask:"How do you help her?",
+   a:["“You’ll be fine. Just be confident.”","“I’ll present it instead.”","“Keep it short so she can’t ask much.”","“Let’s do a run-through tonight. I’ll play Nadia at her most impatient.”"], c:3,
+   win:"In rehearsal you find her weakest answer and fix it. On Monday she handles the grilling.",
+   lose:"On Monday she freezes on the first unexpected question, and the room starts redesigning for her.",
+   x:"Do a dress rehearsal. As VP, playing the toughest exec yourself is one of the best ways to coach." },
+ { t:1, law:"context", scene:"Mon 10:00 · Review starts", who:"ceo",
+   line:"Okay, I’ve got thirty minutes. What am I looking at?",
+   ask:"How do you open?",
+   a:["“Let me show you the coolest screen first.”","“One minute of context: the goal is first-week activation, here’s what’s already decided, and today I need your call on the layout.”","“Sorry in advance, a few things aren’t finished yet.”","“Just react to whatever you see.”"], c:1,
+   win:"“Got it. A layout decision. Go.” The review stays on track.",
+   lose:"First comment: “Why is that button teal?” Twenty minutes go on color.",
+   x:"Set the context. Without it, people react to whatever they notice first." },
+ { t:1, law:"comm", scene:"Mon 09:50 · Before the review", who:"priya",
+   line:"Honestly, shouldn’t good work speak for itself?",
+   ask:"What do you tell her?",
+   a:["“Yes. Great design needs no explanation.”","“Only with other designers.”","“It doesn’t. The most articulate person in the room usually wins, so explaining the work is part of the work.”","“Only if the execs have taste.”"], c:2,
+   win:"Priya rewrites her opening around the problem, not the pixels.",
+   lose:"The best design in the room loses to the most confident opinion.",
+   x:"Chapter 1: the most articulate person usually wins. That ability is what separates a good designer from a great one." },
 
- // ---------- tier 2 ----------
- { t:2, law:"message", q:"Greever’s four kinds of message for a design rationale are business, design, research and…",
-   a:["Aesthetics","Limitations","Opinion","Competition"], c:1,
-   x:"Chapter 7: business, design, research and limitations. Nearly every rationale fits one of the four." },
- { t:2, law:"message", q:"“Only 4% of sessions touch the saved-filters sidebar.” Which kind of message is that?",
-   a:["Business","Design","Research","Limitations"], c:2,
-   x:"Analytics, usability findings and test results are research messages." },
- { t:2, law:"message", who:["Owen, CPO","Why did you remove the sidebar? Our biggest accounts use it."],
-   q:"Owen is data-driven and owns the activation goal. What do you lead with?",
-   a:["Design: “It’s a cleaner hierarchy.”","Limitations: “Engineering can’t build it.”","Research, or his own activation goal","Your years of experience"], c:2,
-   x:"Choose the message this listener values. For a data-driven CPO that’s evidence and his own metric. Blaming engineering would cost you Lena’s trust." },
- { t:2, law:"infl", q:"Your CEO approves the design in the review, then reverses it after a hallway chat with the head of sales. What did you miss?",
-   a:["Identifying the influencers","Making a transition","Removing distractions","The IDEAL structure"], c:0,
-   x:"The decision-maker isn’t the only person who matters. Find who they listen to, including people outside the meeting, and talk to them first." },
- { t:2, law:"story", q:"“As the CTO, I want fewer one-off components so that the migration ships on time.” What is this?",
-   a:["A customer persona","A stakeholder story","An acceptance criterion","A design principle"], c:1,
-   x:"Stakeholder stories apply the user-story format to the people in the room, which shows what each one values." },
- { t:2, law:"anticipate", q:"You know the founder always asks for a bigger logo. What’s the best prep?",
-   a:["Hope it doesn’t come up","Make the logo bigger before the meeting","Prepare the big-logo version to show why you chose otherwise","Leave the founder off the invite"], c:2,
-   x:"Anticipate reactions. A prepared alternative shows you explored the idea, and you can show why the current design works better." },
- { t:2, law:"network", q:"“Create a support network” before a review mainly means…",
-   a:["Bringing more designers to outnumber them","Pre-briefing allies such as a PM or engineer who can speak for the decision","Inviting HR as a neutral party","Getting the CEO to pre-approve everything"], c:1,
-   x:"Allies outside design make the decision the team’s, not only design’s." },
- { t:2, law:"explicit", who:["Nadia, CEO","It just doesn’t feel right."],
-   q:"What’s the best way to respond to this vague feedback?",
-   a:["Redesign from scratch","Ask an open question, then repeat back what you heard","Defend each element one by one","Agree and move on"], c:1,
+ // ================= TIER 2 · IN THE REVIEW =================
+ { t:2, law:"implicit", scene:"Mon 10:04 · The review", who:"ceo",
+   line:"It feels empty. Put revenue up top. Big. Make it the hero.",
+   ask:"What do you do?",
+   a:["“Our research says alert setup should be the hero, actually.”","“Sure, we can do that.”","Let her finish, write it down, then ask: “When the board sees this, what do you want them to notice first?”","“That’s not how dashboards work.”"], c:2,
+   win:"“That customers get value fast. Revenue is just the proof.” Now you know the real problem, and you can solve it better than “big and red” can.",
+   lose:"You end up either in a standoff or with a vanity metric at the top, and the alert setup that drives retention moves below the fold.",
+   x:"Stakeholders speak in solutions. Let them finish, take notes, and listen for the problem underneath." },
+ { t:2, law:"explicit", scene:"Mon 10:09 · The review", who:"ceo",
+   line:"I don’t know… it just doesn’t feel right.",
+   ask:"How do you respond?",
+   a:["“Okay, we’ll rethink it.”","“It tested well, so it’s right.”","“Feel is subjective.”","“Can you say more? …So it sounds like you’re worried a new user won’t see value right away. Is that it?”"], c:3,
+   win:"“Yes, exactly that.” A vague feeling is now a problem you can design for.",
+   lose:"You spend two weeks redesigning blind, then hear “still not quite right.”",
    x:"Explicit listening: ask open questions, then repeat their concern in your own words to confirm it." },
- { t:2, law:"transition", q:"What’s the purpose of a line like “Great point. Let me show you how we thought about that”?",
-   a:["To flatter the executive","To acknowledge, buy a moment, and move calmly to your answer","To change the subject","To signal that the meeting is over"], c:1,
-   x:"A transition keeps you from blurting out a defensive answer and leads into a structured one." },
- { t:2, law:"ego", who:["Lena, CTO","Honestly, this component is overdesigned."],
-   q:"She said it publicly, and you feel your face get hot. What’s the right mindset?",
-   a:["Defend your team firmly","Check your ego: defend the reasoning, not your pride","Concede everything to keep the peace","Email the CEO afterward"], c:1,
-   x:"Your role is the best outcome for users and the business. Once you get defensive, the conversation is about you." },
- { t:2, law:"rehearse", q:"Your designer freezes when the CEO asks an unexpected question. What’s the Chapter 3 fix for next time?",
-   a:["Present for them from now on","A dress rehearsal with someone playing the CEO","Shorter decks","Pre-written answers for every question"], c:1,
-   x:"Do a dress rehearsal. As VP, playing the toughest exec yourself is a strong way to coach." },
+ { t:2, law:"yes", scene:"Mon 10:19 · The review", who:"cto",
+   line:"That custom alert builder is three sprints. Why can’t we use the stock form component?",
+   ask:"You feel the heat. What do you say?",
+   a:["“Yes, that’s fair. If the stock component can set up three alerts in one step, let’s use it for v1 and keep the custom bits for v2.”","“With respect, design isn’t picking components off a shelf.”","“Let’s take this offline.”","“Nadia already approved it.”"], c:0,
+   win:"Lena: “That’s one sprint. Done.” You kept the outcome that matters (three alerts in one step) and let go of the styling.",
+   lose:"Lena goes quiet, and stays quiet for the rest of the quarter.",
+   x:"Lead with a yes. Agree with what’s valid, then steer toward the outcome users need." },
+ { t:2, law:"ego", scene:"Mon 10:24 · The review", who:"cto",
+   line:"Honestly? This whole thing is overdesigned.",
+   ask:"She said it in front of the CEO. You feel your face get hot. You say…",
+   a:["“My team spent weeks on this.”","“Engineering’s last Home wasn’t exactly better.”","Nothing, and you stew for the rest of the meeting.","“Which part feels heavy to you? If something isn’t earning its place, I want to cut it.”"], c:3,
+   win:"She points at two decorative elements. You cut them on the spot, and she backs the rest.",
+   lose:"It becomes design against engineering, in front of the CEO.",
+   x:"Check your ego at the door. Your role is the best outcome, and once you get defensive the conversation is about you." },
+ { t:2, law:"message", scene:"Mon 10:31 · The review", who:"cpo",
+   line:"Why did you remove the saved-filters sidebar? Our biggest accounts use it.",
+   ask:"Owen is data-driven. What do you lead with?",
+   a:["“It creates a much cleaner hierarchy.”","“4% of sessions use it, and in testing 6 of 8 people missed alert setup because of it. Saved filters move to the top bar, still one click away.”","“Engineering can’t build it on the new platform.”","“Trust me, it’s better this way.”"], c:1,
+   win:"“Send me that session data, but I buy it.” Owen writes it down.",
+   lose:"“Clean for whom?” Or worse, Lena: “That’s not what I said.”",
+   x:"Choose the message: business, design, research or limitations. A data-driven CPO responds to research, and the last clause answers his real worry." },
+ { t:2, law:"vocab", scene:"Mon 10:36 · The review", who:"ceo",
+   line:"So why should alerts come first?",
+   ask:"Which answer do you give?",
+   a:["“Personally, I feel like users want fewer charts.”","“Obviously the old Home wasn’t working.”","“Trust me, I’ve done this for fifteen years.”","“In last week’s sessions, new users looked for alerts first, so we put them first.”"], c:3,
+   win:"Nadia leans in: “Show me.”",
+   lose:"Nadia: “Well, I feel differently.” Now it’s your opinion against the CEO’s.",
+   x:"Change your vocabulary. Drop “I feel”, “trust me” and “obviously”, and talk about users and evidence." },
+ { t:2, law:"transition", scene:"Mon 10:52 · The review", who:"marco",
+   line:"Sorry to crash. Enterprise prospects keep asking for dark mode. Can Home launch with it?",
+   ask:"He wasn’t invited. You say…",
+   a:["“Sure, we’ll add it.”","“Great question. Your stuck deals are about onboarding, so shipping Home on time is the bigger win. Can we plan dark mode for Q4? I’ll show you the plan Friday.”","“That’s out of scope.”","Ignore it and keep presenting."], c:1,
+   win:"Marco: “…Yeah, onboarding is the real blocker.” He becomes your strongest advocate with Nadia.",
+   lose:"Either Lena sighs at the new scope, or Marco takes it to Nadia at lunch.",
+   x:"Make a transition: acknowledge, buy a moment, and move to an answer that connects to what they need." },
+ { t:2, law:"strategy", scene:"Mon 10:55 · The review", who:"ceo",
+   line:"Will this actually move activation? Prove it.",
+   ask:"You don’t have the data yet. You say…",
+   a:["“I’m confident it will.”","“We don’t know yet. Can we launch to 20% of new accounts for two weeks and decide on the numbers?”","“Let’s just ship and see.”","“Owen’s team owns that metric.”"], c:1,
+   win:"“Two weeks. I want numbers before the board.” You chose the outcome you wanted (a test), then the tactic to get it.",
+   lose:"You either overpromised or passed the buck. Both cost you.",
+   x:"Strategy first, then tactics. Decide what outcome you want from the answer, then pick the move." },
+ { t:2, law:"ideal", scene:"Mon 10:57 · The review", who:"ceo",
+   line:"I still want revenue to be the hero.",
+   ask:"Which answer follows Greever’s IDEAL structure?",
+   a:["“Revenue matters, but the research disagrees, so let’s keep what we have.”","“Fine, but don’t blame design if activation drops.”","“The real question is how to make value obvious at a glance. The top now shows the first alert firing, with the revenue it protected. New users need that first win, and it’s your retention story for the board. Can we lock this layout?”","“Let’s take it offline and decide later.”"], c:2,
+   win:"“Yes. Lock it.”",
+   lose:"No decision. The debate continues next week, and the week after.",
+   x:"IDEAL: Identify the problem → Describe the solution → Empathize with the user → Appeal to business goals → Lock in agreement." },
+ { t:2, law:"ideal", scene:"Mon 10:58 · Two minutes left", who:"room",
+   line:"Everyone’s nodding. Laptops start to close.",
+   ask:"What do you say?",
+   a:["“Thanks, everyone. Great discussion!”","“I’ll send some options later.”","Close your laptop and head out.","“So we’re agreed: alert-first layout, a more prominent revenue figure, and dark mode in Q4. Can I take that as a yes?”"], c:3,
+   win:"Three yeses, on the record.",
+   lose:"By Wednesday, everyone remembers the meeting differently.",
+   x:"Lock in agreement. End with a question that gets a yes, so the meeting produces a decision." },
 
- // ---------- tier 3 ----------
- { t:3, law:"ideal", q:"In Greever’s IDEAL response, what does the “E” stand for?",
-   a:["Explain the rationale","Empathize with the user","Evaluate the alternatives","Escalate the decision"], c:1,
-   x:"IDEAL: Identify the problem · Describe the solution · Empathize with the user · Appeal to business goals · Lock in agreement." },
- { t:3, law:"ideal", q:"Which IDEAL step ends your answer with a question designed to get a “yes”?",
-   a:["Identify","Appeal","Lock in agreement","Describe"], c:2,
-   x:"Lock in agreement: finish with a question like “Can we move forward with this?” so the meeting ends in a decision, not “let me think about it.”" },
- { t:3, law:"ideal", q:"“This also supports your board story: customers with three alerts retain 2×.” Which IDEAL step is that?",
-   a:["Identify the problem","Describe the solution","Empathize with the user","Appeal to business goals"], c:3,
-   x:"Connecting the design to the company’s goals is the Appeal step. It usually comes just before you lock in agreement." },
- { t:3, law:"ideal", q:"Which order of steps is correct for an IDEAL answer?",
-   a:["Describe → Identify → Appeal → Empathize → Lock in","Identify → Describe → Empathize → Appeal → Lock in","Empathize → Identify → Describe → Lock in → Appeal","Identify → Appeal → Describe → Empathize → Lock in"], c:1,
-   x:"Start with the problem, describe how the design solves it, show why it’s good for users, connect it to business goals, then close with agreement." },
- { t:3, law:"strategy", q:"Chapter 6 separates strategy from tactics. Which of these is a strategy?",
-   a:["Showing an alternative mockup","Citing analytics","Deciding the outcome you want is “more time to test”","Deferring it to phase two"], c:2,
-   x:"Strategy is the outcome you want from the answer. Tactics are the actions that get you there: alternatives, data, tests, deferral." },
- { t:3, law:"trust", q:"When should you spend from the “bank account of trust”?",
-   a:["On every disagreement, to be consistent","On the battles that matter most to users, when you have the balance","Never. Always comply.","Only in public, for visibility"], c:1,
-   x:"Every kept promise is a deposit and every fight is a withdrawal. Save the balance for the decisions that really matter." },
- { t:3, law:"lemonade", who:["Nadia, CEO","Clarion has a seven-step product tour. Let’s copy it before the board demo."],
-   q:"What does “making lemonade” look like here?",
-   a:["Build exactly what she asked for","Refuse and send her research links","Find what the tour is meant to fix, keep that intent, change the form, and measure it","Delay until she forgets"], c:2,
-   x:"Ask what’s really going on (what problem would a tour fix?), then deliver the intent in a form that works for users, and test it." },
- { t:3, law:"wrong", q:"Launch data shows your designer’s option beat the one you pushed for. What’s the best move?",
-   a:["Rerun the test for another month","Swap it quietly without comment","Say you called it wrong, credit the designer, and switch","Explain that research misled you"], c:2,
-   x:"Admitting mistakes quickly earns more credibility than being right, and crediting your designer in public is leadership." },
- { t:3, law:"filter", q:"Greever’s “apply filters” step means sorting feedback into…",
-   a:["Good ideas and bad ideas","Executive feedback and everyone else’s","Do it, explore or test it, and not now (with a reason)","Easy and hard"], c:2,
-   x:"Filtering turns a pile of opinions into a plan. Each “not now” comes with a reason, which shows you listened." },
- { t:3, law:"exec", q:"According to Chapter 11, what’s the most helpful thing an executive can do for designers?",
-   a:["Approve every screen personally","Bring the problem and goals, not the solution","Skip design reviews entirely","Give taste feedback early"], c:1,
-   x:"Executives help most by describing problems and goals, giving feedback against those goals, involving design early, and trusting the expertise they hired." },
- { t:3, law:"persp", who:["Owen, CPO","I keep blocking this change, and I know it looks unreasonable."],
-   q:"A peer exec keeps blocking a change that seems clearly better for users. What do you do first?",
-   a:["Escalate it to the CEO","Find out what they’re measured on and what pressure they’re under","Run a usability test to prove them wrong","Ship it behind a feature flag anyway"], c:1,
-   x:"See their perspective. Feedback that seems irrational usually makes sense once you know their targets and their boss." }
+ // ================= TIER 3 · AFTER THE MEETING & TOUGH CALLS =================
+ { t:3, law:"followup", scene:"Mon 11:30 · Right after", who:"room",
+   line:"The review is over. Lena was quiet for the last twenty minutes.",
+   ask:"What do you do first?",
+   a:["Wait until the revised designs are ready, then share everything at once.","Post “Great meeting, all!” in Slack.","Within the hour, send a recap of decisions, owners and open questions, then grab fifteen minutes with Lena.","Start redesigning everything Nadia mentioned."], c:2,
+   win:"Lena: “Thanks for asking. I’m worried about staffing the builder.” You solve it together before it reaches the CEO.",
+   lose:"Memories drift, and Lena’s concern reaches Nadia before it reaches you.",
+   x:"Follow up fast, and seek out individuals. There’s always a meeting after the meeting." },
+ { t:3, law:"filter", scene:"Mon 14:00 · Feedback triage", who:"ceo",
+   line:"One more idea: turn the whole page red when a metric drops.",
+   ask:"That’s item 14 on your feedback list. How do you handle the list?",
+   a:["Do all fourteen, to show you listened.","Sort the list into do it, test it and not now, and send each “not now” with a reason and an alternative.","Quietly ignore the ones you disagree with.","Ask Nadia to rank all fourteen."], c:1,
+   win:"Nadia sees her red-page idea answered with a reason (alarm fatigue) and a softer alert style. “Fair. Go with that.”",
+   lose:"Either Home becomes a pile of requests, or Nadia notices her ideas disappeared.",
+   x:"Apply filters. A reason for every “not now” shows you listened." },
+ { t:3, law:"lemonade", scene:"+2 weeks · Slack DM", who:"ceo",
+   line:"Did you see Clarion’s new onboarding tour? Seven steps, really slick. Let’s add one before the board demo.",
+   ask:"You think a seven-step tour will hurt activation. You reply…",
+   a:["Build it exactly as asked.","Post research links in #product on why tours underperform.","Agree, then quietly never build it.","“Yes, let’s solve what the tour is meant to solve. If it’s ‘new users don’t see value’, can we try a two-step contextual tour and compare activation?”"], c:3,
+   win:"“Two steps, and I see numbers before the board.” Her idea became a test.",
+   lose:"You either hurt activation, contradicted the CEO in public, or broke trust quietly.",
+   x:"Find out what’s really going on, then make lemonade: keep the intent, change the form, and measure it." },
+ { t:3, law:"trust", scene:"+3 weeks · Same week, two asks", who:"ceo",
+   line:"Two things. Make the secondary buttons purple. And cut the alert-setup step, because it slows signups.",
+   ask:"You mildly prefer grey buttons, and you know alert setup drives retention. Where do you spend trust?",
+   a:["Fight both.","Fight the buttons and let alert setup go.","Let the buttons go, and spend your trust keeping alert setup.","Fight neither."], c:2,
+   win:"“Purple it is.” Next day: “You really believe in alert setup? …Okay, keep it.” The earlier deposit paid off.",
+   lose:"You either spent trust on a color or gave up the thing that drives retention.",
+   x:"The bank account of trust: every fight is a withdrawal. Spend it on the battles that matter most to users." },
+ { t:3, law:"wrong", scene:"Launch +3 weeks · Metrics review", who:"cpo",
+   line:"Activation is up, nice. But your empty state is losing to Priya’s checklist. What happened?",
+   ask:"In front of Nadia, Owen and Lena, you say…",
+   a:["“The sample was small. Let’s run it another month.”","“Research gave us a bad read on that one.”","“I called that one wrong. Priya pushed for the checklist and she was right. We switch this week.”","Nothing. You quietly ship the checklist later."], c:2,
+   win:"Nadia: “Appreciate that.” Owen updates the forecast, and Priya will remember this for years.",
+   lose:"Your judgment, your integrity or your team’s trust takes the hit.",
+   x:"When you’re wrong, say so, quickly and in public. Crediting your designer is leadership." },
+ { t:3, law:"persp", scene:"Next quarter · 1:1", who:"cpo",
+   line:"I keep blocking the pricing-page change, and I know it looks unreasonable.",
+   ask:"It clearly helps users. What do you do?",
+   a:["“It does look unreasonable. Users need this.”","“I’ll take it to Nadia.”","“Help me understand: what are you measured on this quarter, and what’s at stake for you?”","“Let’s A/B test it over your objection.”"], c:2,
+   win:"“Sales comp is tied to that page. Any change has to go through Marco first.” Now you know who to talk to.",
+   lose:"You escalate a problem you never understood, and lose a peer.",
+   x:"See their perspective. Feedback that seems irrational usually makes sense once you know their targets and pressures." },
+ { t:3, law:"infl", scene:"Next quarter · Pricing redesign kickoff", who:"priya",
+   line:"The CFO signs off on pricing, but she trusts the Head of Support more than anyone, because Support hears every complaint.",
+   ask:"How do you approach the project?",
+   a:["Present straight to the CFO.","Email the deck to everyone at once.","Wait for the CFO to ask for it.","Meet the Head of Support first, learn the complaints, and bring her in as an ally."], c:3,
+   win:"The Head of Support opens the CFO review with: “This fixes our number-one ticket.” The sign-off takes ten minutes.",
+   lose:"The CFO asks Support what they think. Support has never seen it.",
+   x:"Identify the influencers and build your support network before the meeting." },
+ { t:3, law:"message", scene:"Exec staff meeting", who:"cto",
+   line:"Why should engineering prioritise your redesign over the migration?",
+   ask:"Which message lands with Lena?",
+   a:["“It’s far more elegant.”","“Users love it.”","“It’s built from the new platform’s components, so every screen we ship moves the migration forward.”","“Nadia wants it.”"], c:2,
+   win:"Lena: “Then it’s not competing with the migration. It is the migration. Approved.”",
+   lose:"Lena hears design’s priorities fighting hers.",
+   x:"Choose the message for the listener. For a CTO, feasibility and her own goals beat aesthetics." },
+ { t:3, law:"transition", scene:"Board day · Live demo", who:"board",
+   line:"Why not just copy what Clarion does? They’re growing fast.",
+   ask:"You weren’t expecting that. You say…",
+   a:["“Because Clarion’s design is bad.”","“We don’t copy competitors.”","Pass it to Nadia.","“Good question, and we looked at Clarion closely. Here’s what we learned, and why our customers need something different…”"], c:3,
+   win:"The board member nods and writes something down. Nadia catches your eye and smiles.",
+   lose:"You sound either defensive or unprepared, in front of the board.",
+   x:"Make a transition. A bridging line buys you a calm moment and leads into a structured answer." },
+ { t:3, law:"exec", scene:"Board day · Hallway", who:"ceo",
+   line:"That went better than I expected. Honestly, what should I do differently with your team?",
+   ask:"What do you ask for?",
+   a:["“Approve every screen yourself so nothing slips.”","“Skip reviews and just trust us.”","“Give us more time.”","“Bring us the problem and the goal, not the solution, and judge our work against the goal.”"], c:3,
+   win:"“Deal. And pull me in earlier.” Design now has a seat before decisions are made.",
+   lose:"You either created a bottleneck or gave up accountability.",
+   x:"Chapter 11 is for executives: describe problems, give feedback against goals, involve design early, and trust the expertise you hired." },
+ { t:3, law:"exec", scene:"The following Monday · DM", who:"priya",
+   line:"Nadia rewrote my onboarding copy again, directly in Figma. I don’t even know why.",
+   ask:"As her VP, what do you do?",
+   a:["“She’s the CEO. Just accept it.”","“Change it back when she isn’t looking.”","“I’ll ask Nadia what problem she saw, and agree that next time she brings the problem. You show her the goal the copy supports.”","“Tell her it isn’t her job.”"], c:2,
+   win:"Nadia: “I thought it sounded too passive.” Priya fixes the tone, and Nadia starts sending problems instead of edits.",
+   lose:"The pattern repeats, and Priya starts designing for one person’s taste.",
+   x:"Executives help most by describing problems. As VP, part of your job is teaching your peers to be good stakeholders." }
 ];
 
 const LADDER = [1000,2000,3000,5000,10000,20000,40000,80000,160000,320000,640000,1250000,2500000,5000000,10000000];
@@ -608,7 +743,8 @@ let G = null;
 function newGame(){
   const pick = t => Q.map((q,i)=>[q,i]).filter(([q])=>q.t===t).map(([,i])=>i).sort(()=>Math.random()-.5);
   const pools = {1:pick(1),2:pick(2),3:pick(3)};
-  const order = [...pools[1].slice(0,5), ...pools[2].slice(0,5), ...pools[3].slice(0,5)];
+  const asc=(x,y)=>x-y; // keep each stage in story order
+  const order = [...pools[1].slice(0,5).sort(asc), ...pools[2].slice(0,5).sort(asc), ...pools[3].slice(0,5).sort(asc)];
   const spare = {1:pools[1].slice(5), 2:pools[2].slice(5), 3:pools[3].slice(5)};
   return { screen:"play", lvl:0, order, spare, life:{fifty:true,poll:true,friend:true,flip:true},
            sel:null, phase:"intro", removed:[], poll:null, friend:null, left:null, missed:[], learned:[], outcome:null, won:0, walkArm:false, paused:false };
@@ -665,9 +801,9 @@ function renderTitle(){
     <div class="eyebrow">A quiz show on <i>Articulating Design Decisions</i> · Tom Greever</div>
     <div class="mark"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
       <h1><span>Welcome to</span>The Review<br>Room</h1></div>
-    <p class="lede">You’re in the hot seat as <b>VP of Design at Fathom</b>. Fifteen questions about defending design decisions to the people who decide. Get to the top and win <b>₹1&nbsp;Crore</b>. Every answer comes with the principle behind it.</p>
+    <p class="lede">You’re in the hot seat as <b>VP of Design at Fathom</b>. One redesign, fifteen high-stakes moments, from the CEO’s first Slack message to the board meeting. The founder, the CPO, the CTO and your own team will put you on the spot. Pick what you’d actually say. Get every call right and win <b>₹1&nbsp;Crore</b>.</p>
     <div class="rules">
-      <div class="rule"><b>15 questions</b><span>The stakes rise from ₹1,000 to ₹1 Crore.</span></div>
+      <div class="rule"><b>15 moments</b><span>Before the review, in the room, then after it. ₹1,000 to ₹1 Crore.</span></div>
       <div class="rule"><b>2 safe levels</b><span>₹10,000 and ₹3,20,000 are guaranteed once you pass them.</span></div>
       <div class="rule"><b>4 lifelines</b><span>Remove Distractions, Poll the Room, Ask Priya, Dress Rehearsal.</span></div>
       <div class="rule"><b>Lock it in</b><span>Nothing counts until you lock it in, just like agreement in the book.</span></div>
@@ -722,9 +858,9 @@ function renderPlay(keepHost){
     <div class="desk">${lifeHTML()}${timerHTML()}</div>
     <div class="host"><div class="av" aria-hidden="true">HOST</div><p id="hostline" aria-live="polite">${keepHost&&lastHost?lastHost:hostLine()}</p></div>
     <article class="qcard ${G.phase==="intro"?'enter':''}">
-      <div class="qmeta"><span class="qnum">Question ${lvl+1} · ${LAW[q.law].ch}</span><span class="qfor">${fmt(LADDER[lvl])}</span></div>
-      ${q.who?`<p class="quote"><b>${esc(q.who[0])}:</b> “${esc(q.who[1])}”</p>`:""}
-      <p class="qtext">${esc(q.q)}</p>
+      <div class="qmeta"><span class="qnum">Q${lvl+1} · ${PH[q.t]} · ${esc(q.scene)}</span><span class="qfor">${fmt(LADDER[lvl])}</span></div>
+      ${bubble(q.who, q.line)}
+      <p class="qtext">${esc(q.ask)}</p>
     </article>
     <div class="answers" role="group" aria-label="Answers">${q.a.map((a,i)=>{
       const cls=["ans", ansHidden?"hide":"", G.removed.includes(i)?"gone":"", G.sel===i?"sel":"", G.sel===i&&G.phase==="locked"?"locked":"",
@@ -741,14 +877,19 @@ function renderPlay(keepHost){
   if (G.poll) requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll(".pollbar").forEach(b=>b.style.width=b.dataset.w+"%")));
 }
 
+function bubble(who, text, cls=""){
+  const c=CAST[who]||CAST.room;
+  return `<div class="say ${cls}"><div class="sav" style="background:${c.col}" aria-hidden="true">${c.ini}</div><div class="sbody"><div class="swho"><b>${esc(c.name)}</b>${c.role?` · ${esc(c.role)}`:""}</div><p>${esc(text)}</p></div></div>`;
+}
 function revealHTML(){
   const q=cur(), l=LAW[q.law], ok=G.outcome==="right";
   const last = G.lvl===14;
   const btn = ok ? (last? "See your winnings" : `Next: ${fmt(LADDER[G.lvl+1])}`) : "See your result";
   return `<section class="reveal" id="reveal"><div class="reveal-grid"><div style="display:grid;gap:10px;min-width:0">
       <div class="verdict ${ok?'ok':'no'}">${ok? "Correct" : G.outcome==="timeout"? "Out of time" : "Wrong answer"}</div>
-      ${ok?"":`<p>The right answer was <b>${"ABCD"[q.c]}: ${esc(q.a[q.c])}</b>.</p>`}
-      <p>${esc(q.x)}</p>
+      ${bubble(q.who==="room"?"room":q.who, ok?q.win:q.lose, ok?"good":"bad")}
+      ${ok?"":`<p><b>The strongest move was ${"ABCD"[q.c]}:</b> ${esc(q.a[q.c])}</p>`}
+      <p><b>Why:</b> ${esc(q.x)}</p>
       <button class="cta nextbtn" type="button" id="next">${btn}</button>
     </div>
     <article class="note"><span class="lnum">Principle ${String(l.n).padStart(2,"0")} · ${l.ch}</span><h3>${esc(l.title)}</h3><p>${esc(l.gist)}</p><p class="vp"><b>As VP:</b> ${esc(l.vp)}</p></article>
@@ -891,7 +1032,7 @@ function openModal(kind){
   const body = kind==="codex"
     ? `<p class="hint" style="margin:0">One principle per section of the book, in order. Every question in the show is built on one of these.</p><div class="notes">${LAWS.map(l=>noteHTML(LAW[l.id])).join("")}</div>`
     : `<div class="about"><ul>
-        <li><b>Climb the ladder.</b> Fifteen questions from ₹1,000 to ₹1 Crore. Questions 1–5 have a 45-second clock, 6–10 have 60 seconds, and 11–15 have no clock but get harder. The clock pauses while this window is open.</li>
+        <li><b>Play the story.</b> Fifteen role-play moments from one redesign: Q1–5 before the review, Q6–10 in the room, and Q11–15 after it. Each one is a stakeholder talking to you, and you choose what to say or do. The ladder runs from ₹1,000 to ₹1 Crore. Questions 1–5 have a 45-second clock, 6–10 have 60 seconds, and 11–15 have no clock but get harder. The clock pauses while this window is open.</li>
         <li><b>Lock it in.</b> Choosing an answer doesn’t count until you press <b>Lock it in</b>. Greever’s IDEAL ends the same way, by locking in agreement.</li>
         <li><b>Safe levels.</b> Once you pass ₹10,000 and ₹3,20,000, they’re guaranteed. A wrong answer drops you back to the last safe level. You can walk away with what you’ve won before you lock in.</li>
         <li><b>Lifelines, one use each:</b> <i>Remove Distractions</i> (removes two wrong answers), <i>Poll the Room</i> (your support network votes and gets less reliable higher up), <i>Ask Priya</i> (your principal designer guesses), <i>Dress Rehearsal</i> (swaps the question for another one at the same level).</li>
