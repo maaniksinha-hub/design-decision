@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "Quorum \u2014 Design Decisions",
+  "tagline": "auto",
+  "description": "Practice design judgment and stakeholder influence across four workplace cases, from Designer to Design Leader.",
+  "genre": "auto",
+  "kind": "game",
+  "build": {
+    "output": "."
+  },
+  "controls": "auto",
+  "players": "auto"
+}

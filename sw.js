@@ -1,58 +1,44 @@
-/* Service worker for The Review Room: offline play after the first visit. */
-const CACHE = "review-room-e39b6c089f";
-const FONT_CACHE = "review-room-fonts";
-const SHELL = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/maskable-512.png",
-  "./icons/apple-touch-icon.png",
-  "./icons/favicon-32.png"
-];
+const scope = self.registration.scope;
+const cachePrefix = 'quorum-shell:' + new URL(scope).pathname + ':';
+const cacheName = cachePrefix + '2026-12-01-1';
+const indexUrl = new URL('index.html', scope).href;
+const shell = [
+  'index.html', 'style.css', 'story.js', 'audio.js', 'game.js', 'pwa.js',
+  'assets/boardroom.webp', 'manifest.webmanifest', 'icons/apple-touch-icon.png',
+  'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'
+].map(path => new URL(path, scope).href);
+const shellUrls = new Set(shell);
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(
+    shell.map(url => new Request(url, { cache: 'reload' }))
+  )));
 });
 
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== FONT_CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(cachePrefix) && name !== cacheName)
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const assetUrl = url.origin + url.pathname;
+  const entry = request.mode === 'navigate' && (assetUrl === scope || assetUrl === indexUrl);
+  if (!entry && !shellUrls.has(assetUrl)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    return (await cache.match(entry ? indexUrl : assetUrl)) || fetch(request);
+  })());
+});
 
-  // Google Fonts: serve from cache, refresh in the background.
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-    e.respondWith(
-      caches.open(FONT_CACHE).then(async (c) => {
-        const hit = await c.match(req);
-        const net = fetch(req).then((res) => { if (res.ok || res.type === "opaque") c.put(req, res.clone()); return res; }).catch(() => hit);
-        return hit || net;
-      })
-    );
-    return;
+self.addEventListener('message', event => {
+  if (event.data === 'quorum:offline-check' && event.source) {
+    event.source.postMessage('quorum:offline-ready');
   }
-  if (url.origin !== self.location.origin) return;
-
-  // Pages: network first so updates show up, cache when offline.
-  if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./index.html", copy)); return res; })
-        .catch(() => caches.match("./index.html"))
-    );
-    return;
-  }
-  // Everything else: cache first.
-  e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-    return res;
-  })));
 });
